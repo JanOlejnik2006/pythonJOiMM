@@ -6,10 +6,17 @@ Autorzy: Mateusz Mazur, Jan Olejnik
 
 Uruchomienie: `python src/main.py`
 
-Testy: `python test_models.py`, `python test_manager.py` i `python test_database.py`
+Testy: `python test_models.py`, `python test_manager.py`, `python test_database.py` i `python test_worker.py`
 
 
 ## Historia wersji
+
+### 5.0.0 (2026-12-01)
+- wątek w tle CatalogSyncWorker (src/worker.py): symulacja nowych średnich ocen dla tytułów z watchlisty
+- licznik i stan wątku chronione przez threading.Lock, powiadomienia przez queue.Queue (limit 100)
+- natychmiastowe zatrzymanie wątku przez threading.Event przy wyjściu z programu
+- powiadomienia wypisywane przed menu i opcja „11. Status synchronizacji w tle”
+- autotesty wątku w test_worker.py
 
 ### 4.1.0 (2026-11-24)
 - wyszukiwanie w bazie: fragment tytułu, minimalna ocena, status obejrzenia, sortowanie z białej listy

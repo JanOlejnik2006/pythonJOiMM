@@ -152,6 +152,7 @@ def print_menu():
     print("8. Połącz z bazą (online)")
     print("9. Wyjście z programu")
     print("10. Wyciągnięcie filmu z bazy")
+    print("11. Status synchronizacji w tle")
     print("-" * 40)
 
 #mm (edit:jo)
@@ -518,6 +519,18 @@ def get_from_db():
         print("Nie znaleziono filmu o takim tytule.")
 
 #mm
+def show_sync_status():
+    """Podgląd stanu wątku: liczba aktualizacji i ostatnie oceny (kopia pobrana pod Lock)."""
+    state = "działa" if SYNC.is_alive() else "zatrzymany"
+    print(f"\nWątek synchronizacji: {state} | co {SYNC_INTERVAL:.0f} s | aktualizacji: {SYNC.updates_count()}")
+    ratings = SYNC.last_ratings()
+    if not ratings:
+        print("Brak aktualizacji – poczekaj chwilę albo dodaj coś do watchlisty.")
+        return
+    for title, rating in sorted(ratings.items()):
+        print(f"  {title}: {rating}")
+
+#mm (edit:jo)
 def handle_menu_choice(choice: str) -> bool:
     match choice.strip():
         case "1":
@@ -538,11 +551,13 @@ def handle_menu_choice(choice: str) -> bool:
             reconnect()
         case "10":
             get_from_db()
+        case "11":
+            show_sync_status()
         case "9" | "q" | "exit":
             print("Zamykanie programu. Do widzenia!")
             return False
         case _:
-            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 10.")
+            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 11.")
     return True
 
 #mm (edit:jo)
@@ -578,7 +593,7 @@ def main():
         while running:
             print_sync_alerts()
             print_menu()
-            user_choice = input("Wybierz opcję [1-10]: ")
+            user_choice = input("Wybierz opcję [1-11]: ")
             try:
                 running = handle_menu_choice(user_choice)
             except PyMongoError:
