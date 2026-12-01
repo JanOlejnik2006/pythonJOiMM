@@ -292,7 +292,7 @@ W żadnym teście program się nie wywalił i nie pokazał `Traceback`.
 ## 5. Podział pracy (Zadanie 2)
 * **Mateusz Mazur:** podpięcie watchlisty pod `storage.py` w `main.py` i `services.py`, średnia ocena w watchliście, opcja „0. Anuluj” przy wyborze filmu do dodania lub usunięcia, podpowiedź „Czy chodziło o…?” przy literówce w wyszukiwarce, kopie zapasowe z rotacją, uzupełnianie brakujących pól filmów, komunikat o braku internetu, data premiery filmów, sprawozdanie do Zadania 2, status online/offline w menu, tryb offline (filmy z bazy albo z kopii JSON, blokada dodawania offline), sprawozdanie o trybie offline, ponowne łączenie online w menu, drobne poprawki – 16 commitów.
 * **Jan Olejnik:** moduł `storage.py` (zapis i odczyt CSV, obsługa braku i uszkodzenia pliku), przeniesienie filtra i sortowania do `data.py`, komunikat przy braku połączenia z bazą, źródła w sprawozdaniu, lepsza wyszukiwarka (bez polskich znaków i wielkości liter, kilka słów w dowolnej kolejności, szukanie też po gatunku i platformie), zapis atomowy watchlisty, kwarantanna uszkodzonego pliku i odtwarzanie z kopii, czas w pliku watchlisty w formacie godzina:minuta, poprawka komunikatu przy braku internetu, sprawdzanie internetu pingiem, zapis atomowy kopii filmów do JSON z kopiami zapasowymi, odczyt kopii JSON z kwarantanną i odtworzeniem z .bak, priorytet wyników zaczynających się od szukanej frazy, data aktualizacji lokalnego zapisu w menu, usunięcie zbędnych źródeł, kolejkowanie dodawania filmów offline, poprawka zajętych ID przy wysyłaniu kolejki – 17 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 61 commitów, Mateusz Mazur 58 commitów (razem z Zadaniem 3 i 4).
+* **Łącznie w repozytorium:** Jan Olejnik 65 commitów, Mateusz Mazur 62 commity (razem z Zadaniem 3, 4 i 5).
 
 ---
 ---
@@ -571,3 +571,85 @@ Netflix | tytułów: 1 | obejrzane: 0 | czas: 2 h 28 min
 
 Wynik: 10/10 testów zaliczonych.
 ```
+
+---
+---
+
+# Zadanie 5 – Wątek roboczy w tle (Laboratorium 5.1)
+
+## 1. Cel
+Do tej pory program „zamarzał” na `input()` – nic nie działo się, dopóki użytkownik czegoś nie wpisał. Dodaliśmy wątek roboczy, który działa w tle niezależnie od menu: co jakiś czas symuluje napływ nowej średniej ocen widzów dla tytułów z naszej watchlisty. Powiadomienia z wątku program wypisuje przed każdym wyświetleniem menu.
+
+## 2. Zmiany w strukturze plików
+* `src/worker.py` – nowa klasa `CatalogSyncWorker`:
+  * `sync_once()` – jedna aktualizacja: losuje tytuł z watchlisty i nową ocenę, zwiększa licznik pod `threading.Lock` i wrzuca powiadomienie do `queue.Queue`,
+  * `start()` / `stop()` / `is_alive()` – sterowanie wątkiem; `stop()` ustawia `threading.Event` i czeka na wątek przez `join(timeout=1.0)`,
+  * `drain_alerts()` – zabiera z kolejki wszystkie czekające powiadomienia,
+  * `updates_count()`, `last_ratings()` – bezpieczny podgląd stanu (odczyt pod `Lock`, `last_ratings` zwraca kopię),
+  * `set_titles()` – podmiana listy tytułów po zmianie watchlisty.
+* `src/main.py` – wątek startuje razem z programem i jest zatrzymywany przy wyjściu (`try`/`finally`), powiadomienia wypisuje `print_sync_alerts()` przed menu, po dodaniu lub usunięciu filmu z watchlisty wątek dostaje nową listę tytułów, a opcja „11. Status synchronizacji w tle” pokazuje stan wątku.
+* `test_worker.py` – autotesty wątku, uruchamiane przez `python test_worker.py`.
+
+## 3. Kluczowy fragment kodu
+Pętla wątku. `wait(timeout=...)` działa jak `sleep`, ale budzi się od razu po `stop()` (zwraca wtedy `True`), więc nawet przy interwale 20 s program zamyka się natychmiast:
+```python
+def _run(self) -> None:
+    """Pętla wątku: wait() śpi interval sekund, ale budzi się od razu po stop() i wtedy zwraca True."""
+    while not self._stop_event.wait(timeout=self._interval):
+        self.sync_once()
+```
+Wspólny stan zmieniamy tylko pod zamkiem. `self._updates += 1` to w rzeczywistości trzy kroki (odczyt, dodanie, zapis) i bez `Lock` dwa wątki mogłyby zgubić aktualizację:
+```python
+with self._lock:
+    if not self._titles:
+        return None
+    title = self._random.choice(self._titles)
+    rating = round(self._random.uniform(5.0, 10.0), 1)
+    self._updates += 1
+    self._last_ratings[title] = rating
+```
+
+**Dlaczego tak, a nie inaczej:**
+* Wątek nie robi `print()` – tekst wkleiłby się w środek tego, co użytkownik wpisuje przy `input()`. Zamiast tego wrzuca powiadomienie do `queue.Queue`, a wypisuje je wątek główny.
+* Kolejka ma limit 100 (`maxsize=100`), żeby powiadomienia nie zalały pamięci, gdy nikt ich nie odbiera.
+* Wątek nie dotyka SQLite ani Mongo – pracuje na liście tytułów w pamięci. Połączenie `sqlite3` z wątku głównego nie może być używane w innym wątku.
+* `daemon=True` to tylko zabezpieczenie na wypadek awarii programu – normalnie wątek zamykamy jawnie przez `stop()` w bloku `finally`.
+
+W programie:
+```text
+[SYNC] Incepcja: nowa średnia ocen widzów 5.5
+[SYNC] Toy Story: nowa średnia ocen widzów 9.2
+
+========================================
+   CINESTREAM - KOLEKCJA FILMOWA
+...
+Wybierz opcję [1-11]: 11
+
+Wątek synchronizacji: działa | co 20 s | aktualizacji: 3
+  Incepcja: 5.5
+  Toy Story: 9.2
+  test: 9.7
+```
+
+## 4. Testy
+Testy używają krótkich interwałów (0.02 s), żeby trwały ułamek sekundy, i czekają na konkretny stan zamiast na stały czas:
+```text
+python test_worker.py
+[OK]   test_1_start_i_aktywnosc_watku
+[OK]   test_2_praca_w_tle_i_kolejka
+[OK]   test_3_lock_brak_wyscigu
+[OK]   test_4_natychmiastowe_zatrzymanie
+[OK]   test_5_odswiezenie_listy_i_limit_kolejki
+
+Wynik: 5/5 testów zaliczonych.
+```
+* **test 1:** po `start()` wątek żyje (`is_alive()`), po `stop()` już nie.
+* **test 2:** wątek sam robi aktualizacje w tle, a każda trafia do kolejki – liczba powiadomień zgadza się z licznikiem.
+* **test 3:** 8 wątków naraz woła po 500 razy `sync_once()` – licznik musi wynosić dokładnie 4000.
+* **test 4:** przy interwale 5 s `stop()` zamyka wątek w czasie poniżej 0.5 s.
+* **test 5:** przy pustej watchliście nic się nie dzieje, `set_titles()` podmienia listę, a kolejka nie przyjmie więcej niż 100 powiadomień.
+
+## 5. Podział pracy (Zadanie 5)
+* **Mateusz Mazur:** autotesty wątku w `test_worker.py`, test odświeżania listy i limitu kolejki, opcja „Status synchronizacji w tle” w menu, sprawozdanie i README do Zadania 5 – 4 commity.
+* **Jan Olejnik:** klasa `CatalogSyncWorker` ze stanem pod `Lock` i kolejką powiadomień, wątek w tle z `Event` (start, stop i natychmiastowe zatrzymanie), synchronizacja w tle w programie i powiadomienia przed menu, odświeżanie listy tytułów wątku po zmianie watchlisty – 4 commity.
+* **Łącznie w repozytorium:** Jan Olejnik 65 commitów, Mateusz Mazur 62 commity.
