@@ -68,11 +68,24 @@ def test_4_natychmiastowe_zatrzymanie():
     assert not worker.is_alive()
 
 #mm
+def test_5_odswiezenie_listy_i_limit_kolejki():
+    worker = CatalogSyncWorker([], seed=1)
+    assert worker.sync_once() is None, "Pusta watchlista – nie ma czego aktualizować"
+    worker.set_titles(["Shrek"])
+    assert worker.sync_once() == worker.drain_alerts()[0]
+    assert list(worker.last_ratings()) == ["Shrek"]
+    for _ in range(250):
+        worker.sync_once()
+    assert len(worker.drain_alerts()) == 100, "Kolejka ma limit 100, żeby powiadomienia nie zalały programu"
+    assert worker.updates_count() == 251
+
+#mm
 TESTS = [
     test_1_start_i_aktywnosc_watku,
     test_2_praca_w_tle_i_kolejka,
     test_3_lock_brak_wyscigu,
     test_4_natychmiastowe_zatrzymanie,
+    test_5_odswiezenie_listy_i_limit_kolejki,
 ]
 
 #mm
