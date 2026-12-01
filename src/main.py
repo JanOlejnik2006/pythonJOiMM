@@ -15,6 +15,7 @@ from storage import (
     save_movies_cache, save_pending_movies,
 )
 from validators import get_date_input, get_float_input, get_int_input, get_non_empty_string, get_yes_no
+from worker import CatalogSyncWorker
 
 #jo
 REPO = WatchlistRepository(get_connection())
@@ -31,6 +32,23 @@ def open_watchlist() -> tuple[int, Watchlist]:
 
 #mm (edit:jo)
 WATCHLIST_ID, WATCHLIST = open_watchlist()
+
+#jo
+SYNC_INTERVAL = 20.0
+
+#jo
+SYNC = CatalogSyncWorker([media.title for media in WATCHLIST.items], interval=SYNC_INTERVAL)
+
+#jo
+def refresh_sync_titles():
+    """Po zmianie watchlisty wątek w tle dostaje aktualną listę tytułów."""
+    SYNC.set_titles([media.title for media in WATCHLIST.items])
+
+#jo
+def print_sync_alerts():
+    """Wątek w tle nie drukuje sam – powiadomienia wypisuje wątek główny, zanim pokaże menu."""
+    for alert in SYNC.drain_alerts():
+        print(alert)
 
 #mm
 def watchlist_dicts() -> list:
@@ -341,6 +359,7 @@ def watchlist_add():
     media = media_from_dict(movie)
     if WATCHLIST.add(media):
         REPO.add_item(WATCHLIST_ID, media)
+        refresh_sync_titles()
         print(f"Dodano film {movie['title']} do watchlisty.")
     else:
         print(f"Błąd: Film {movie['title']} już jest na watchliście.")
@@ -352,6 +371,7 @@ def watchlist_remove():
         return
     WATCHLIST.remove(movie["id"])
     REPO.remove_item(WATCHLIST_ID, movie["id"])
+    refresh_sync_titles()
     print(f"Usunięto film {movie['title']} z watchlisty.")
 
 #mm (edit:jo)
@@ -552,15 +572,20 @@ def main():
     STATUS["online"] = is_online()
     if not STATUS["online"]:
         print_offline_info()
+    SYNC.start()
     running = True
-    while running:
-        print_menu()
-        user_choice = input("Wybierz opcję [1-10]: ")
-        try:
-            running = handle_menu_choice(user_choice)
-        except PyMongoError:
-            STATUS["online"] = False
-            print_offline_info()
+    try:
+        while running:
+            print_sync_alerts()
+            print_menu()
+            user_choice = input("Wybierz opcję [1-10]: ")
+            try:
+                running = handle_menu_choice(user_choice)
+            except PyMongoError:
+                STATUS["online"] = False
+                print_offline_info()
+    finally:
+        SYNC.stop()
 
 #mm
 if __name__ == "__main__":
