@@ -40,6 +40,11 @@ SYNC_INTERVAL = 20.0
 SYNC = CatalogSyncWorker([media.title for media in WATCHLIST.items], interval=SYNC_INTERVAL)
 
 #jo
+def refresh_sync_titles():
+    """Po zmianie watchlisty wątek w tle dostaje aktualną listę tytułów."""
+    SYNC.set_titles([media.title for media in WATCHLIST.items])
+
+#jo
 def print_sync_alerts():
     """Wątek w tle nie drukuje sam – powiadomienia wypisuje wątek główny, zanim pokaże menu."""
     for alert in SYNC.drain_alerts():
@@ -354,6 +359,7 @@ def watchlist_add():
     media = media_from_dict(movie)
     if WATCHLIST.add(media):
         REPO.add_item(WATCHLIST_ID, media)
+        refresh_sync_titles()
         print(f"Dodano film {movie['title']} do watchlisty.")
     else:
         print(f"Błąd: Film {movie['title']} już jest na watchliście.")
@@ -365,6 +371,7 @@ def watchlist_remove():
         return
     WATCHLIST.remove(movie["id"])
     REPO.remove_item(WATCHLIST_ID, movie["id"])
+    refresh_sync_titles()
     print(f"Usunięto film {movie['title']} z watchlisty.")
 
 #mm (edit:jo)
