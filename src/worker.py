@@ -15,6 +15,24 @@ class CatalogSyncWorker:
         self._updates = 0
         self._last_ratings: dict[str, float] = {}
         self._lock = threading.Lock()
+        self._stop_event = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="catalog-sync", daemon=True)
+
+    def _run(self) -> None:
+        """Pętla wątku: wait() śpi interval sekund, ale budzi się od razu po stop() i wtedy zwraca True."""
+        while not self._stop_event.wait(timeout=self._interval):
+            self.sync_once()
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread.is_alive():
+            self._thread.join(timeout=1.0)
+
+    def is_alive(self) -> bool:
+        return self._thread.is_alive()
 
     def sync_once(self) -> str | None:
         """Jedna aktualizacja: losuje tytuł i ocenę, zapisuje stan pod Lock, wrzuca powiadomienie do kolejki."""
