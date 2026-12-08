@@ -57,7 +57,7 @@ class CatalogSyncWorker:
         message = f"{prefix} {title}: nowa średnia ocen widzów {rating}"
         if self._sink is not None:
             if self._send({"platform": self._platform, "title": title, "rating": rating}):
-                message += f" | w kolejce: {self._sink.qsize()}"
+                message += f" | liczba elementów w kolejce: {self._sink.qsize()}"
             else:
                 message = f"{prefix} kolejka potoku pełna – pominięto aktualizację {title}"
         try:
