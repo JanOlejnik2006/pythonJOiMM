@@ -1,0 +1,60 @@
+# Autotesty CineStream na Linuksie, Windowsie (jak u Matiego) i macOS (jak u Jana)
+# przy każdym Pull Requeście i pushu do main albo develop. Testy nie potrzebują bazy
+# ani internetu: SQLite działa w pamięci (:memory:), a Mongo nie jest w nich używane.
+
+name: Testy
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: testy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testy:
+    name: ${{ matrix.nazwa }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nazwa: Linux
+            system: ubuntu-latest
+          - nazwa: Windows
+            system: windows-latest
+          - nazwa: macOS
+            system: macos-latest
+
+    env:
+      # Na Windowsie konsola domyślnie nie zna polskich znaków („testów”, „BŁĄD”) – wymuszamy UTF-8
+      PYTHONUTF8: '1'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # Kompiluje wszystkie pliki z src – wyłapie literówki i błędy składni także w main.py,
+      # którego testy nie importują (bo potrzebuje MongoDB)
+      - name: Sprawdzenie składni
+        run: python -m compileall -q src
+
+      - name: Testy modeli
+        run: python test_models.py
+
+      - name: Testy menedżera
+        run: python test_manager.py
+
+      - name: Testy bazy SQLite
+        run: python test_database.py
+
+      - name: Testy wątku w tle
+        run: python test_worker.py
