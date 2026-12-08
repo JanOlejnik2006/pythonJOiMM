@@ -8,10 +8,18 @@ Uruchomienie: `python src/main.py`
 
 [![Testy](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml/badge.svg?branch=develop)](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml) – testy odpalają się same na GitHubie na Linuksie, Windowsie i macOS.
 
-Testy: `python test_models.py`, `python test_manager.py`, `python test_database.py` i `python test_worker.py`
+Testy: `python test_models.py`, `python test_manager.py`, `python test_database.py`, `python test_worker.py` i `python test_pipeline.py`
 
 
 ## Historia wersji
+
+### 5.1.0 (2026-12-08)
+- potok producent–konsument (src/pipeline.py): 2 platformy VOD → kolejka z limitem → RatingUpdater → zapis do SQLite
+- konsument odporny na błędne aktualizacje (nieznany tytuł, ocena spoza skali) z licznikiem błędów pod Lock
+- wątek zapisujący paczkami do tabeli rating_updates, z własnym połączeniem do bazy
+- zamykanie od źródła do ujścia z wartownikiem _STOP – żadna aktualizacja nie ginie
+- opcja „11. Status potoku ocen” z bilansem, autotesty w test_pipeline.py
+- autotesty na GitHub Actions na Linuksie, Windowsie i macOS
 
 ### 5.0.0 (2026-12-01)
 - wątek w tle CatalogSyncWorker (src/worker.py): symulacja nowych średnich ocen dla tytułów z watchlisty
