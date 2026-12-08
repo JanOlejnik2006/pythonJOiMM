@@ -44,3 +44,13 @@ def update_movie(movie: dict) -> None:
         {"id": movie["id"]},
         {"$set": {"is_watched": movie["is_watched"], "rating": movie["rating"]}},
     )
+
+#jo
+def update_audience_ratings(rows: list) -> int:
+    """Na serwerze (Atlas) zapisuje ostatnią średnią ocen widzów z potoku w OSOBNYM polu – nasze oceny (rating) zostają."""
+    for media_id, title, platform, rating in rows:
+        collection.update_one(
+            {"id": media_id},
+            {"$set": {"audience_rating": rating, "audience_platform": platform}},
+        )
+    return len(rows)

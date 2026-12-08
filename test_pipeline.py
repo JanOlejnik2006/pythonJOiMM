@@ -123,6 +123,29 @@ def test_6_wygaszenie_wszystkich_watkow_i_pelna_kolejka():
     assert full.stats()["odrzucono"] == 1
 
 #jo
+def test_7_wysylka_na_serwer_po_kazdej_paczce():
+    with tempfile.TemporaryDirectory() as folder:
+        sent_rows: list[tuple] = []
+        def fake_server(rows: list) -> int:
+            sent_rows.extend(rows)
+            return len(rows)
+        pipeline = RatingPipeline(Path(folder) / "test.db", TITLES, interval=60.0, batch_size=4, flush_every=0.05, on_saved=fake_server)
+        pipeline.start()
+        for number in range(10):
+            pipeline.submit({"platform": "test", "title": "Gladiator", "rating": 6 + number % 4})
+        pipeline.shutdown()
+        assert len(sent_rows) == 10 and pipeline.stats()["na_serwer"] == 10, "Każdy zapisany wiersz idzie też na serwer"
+        assert pipeline.latest_ratings(Path(folder) / "test.db")[0]["title"] == "Gladiator"
+        def broken_server(rows: list) -> int:
+            raise ConnectionError("serwer nie odpowiada")
+        broken = RatingPipeline(Path(folder) / "test2.db", TITLES, interval=60.0, flush_every=0.05, on_saved=broken_server)
+        broken.start()
+        broken.submit({"platform": "test", "title": "Incepcja", "rating": 7.0})
+        broken.shutdown()
+        stats = broken.stats()
+        assert stats["zapisano"] == 1 and stats["bledy_serwera"] == 1, "Błąd serwera nie zabija wątku zapisującego"
+
+#jo
 TESTS = [
     test_1_zapis_paczkami_i_resztka_przy_stop,
     test_2_producent_oddaje_do_kolejki_i_obsluguje_pelna,
@@ -130,6 +153,7 @@ TESTS = [
     test_4_bilans_wyprodukowano_rowna_sie_zapisano,
     test_5_bledny_element_nie_zabija_konsumenta,
     test_6_wygaszenie_wszystkich_watkow_i_pelna_kolejka,
+    test_7_wysylka_na_serwer_po_kazdej_paczce,
 ]
 
 #jo

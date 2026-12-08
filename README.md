@@ -18,6 +18,11 @@ Testy: `python test_models.py`, `python test_manager.py`, `python test_database.
 
 ## Historia wersji
 
+### 5.1.1 (2026-12-08) – hotfix
+- oceny widzów z potoku wysyłane na serwer (Atlas) do osobnego pola audience_rating – nasze oceny zostają
+- ostatnia średnia ocen widzów widoczna w „3. Wyświetl kolekcję”, a w opcji 11 liczba wysłanych na serwer
+- autotest wysyłki na serwer i odporności na błąd serwera (test_pipeline.py: 7/7)
+
 ### 5.1.0 (2026-12-08)
 - potok producent–konsument (src/pipeline.py): 2 platformy VOD → kolejka z limitem → RatingUpdater → zapis do SQLite
 - konsument odporny na błędne aktualizacje (nieznany tytuł, ocena spoza skali) z licznikiem błędów pod Lock
