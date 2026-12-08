@@ -6,6 +6,8 @@ Autorzy: Mateusz Mazur, Jan Olejnik
 
 Uruchomienie: `python src/main.py`
 
+[![Testy](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml/badge.svg?branch=develop)](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml) – testy odpalają się same na GitHubie na Linuksie, Windowsie i macOS.
+
 Testy: `python test_models.py`, `python test_manager.py`, `python test_database.py` i `python test_worker.py`
 
 
