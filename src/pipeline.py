@@ -88,3 +88,78 @@ class BatchDbWriter:
         with self._lock:
             self._saved += len(batch)
         batch.clear()
+
+#mm
+class RatingUpdater:
+    """Konsument: sprawdza każdą aktualizację oceny i przekazuje poprawne do wątku zapisującego."""
+
+    def __init__(self, inbox: queue.Queue, known_titles: dict[str, int], writer: BatchDbWriter, name: str = "rating-updater") -> None:
+        self._inbox = inbox
+        self._known: dict[str, int] = dict(known_titles)
+        self._writer = writer
+        self._alerts: queue.Queue[str] = queue.Queue(maxsize=100)
+        self._processed = 0
+        self._errors = 0
+        self._lock = threading.Lock()
+        self._thread = threading.Thread(target=self._run, name=name, daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def join(self, timeout: float = 2.0) -> None:
+        self._thread.join(timeout=timeout)
+
+    def is_alive(self) -> bool:
+        return self._thread.is_alive()
+
+    def set_known_titles(self, known_titles: dict[str, int]) -> None:
+        with self._lock:
+            self._known = dict(known_titles)
+
+    def processed_count(self) -> int:
+        with self._lock:
+            return self._processed
+
+    def errors_count(self) -> int:
+        with self._lock:
+            return self._errors
+
+    def drain_alerts(self) -> list[str]:
+        items: list[str] = []
+        while True:
+            try:
+                items.append(self._alerts.get_nowait())
+            except queue.Empty:
+                break
+        return items
+
+    def _check(self, update: dict) -> tuple:
+        """Zwraca wiersz do zapisu albo rzuca wyjątek, gdy aktualizacja jest błędna."""
+        with self._lock:
+            media_id = self._known.get(update["title"])
+        if media_id is None:
+            raise ValueError(f"nieznany tytuł {update['title']!r}")
+        rating = float(update["rating"])
+        if not 1.0 <= rating <= 10.0:
+            raise ValueError(f"ocena {rating} spoza skali 1-10")
+        return (media_id, update["title"], update["platform"], rating)
+
+    def _run(self) -> None:
+        while True:
+            item = self._inbox.get()
+            try:
+                if item is _STOP:
+                    break
+                self._writer.submit(self._check(item))
+                with self._lock:
+                    self._processed += 1
+            except Exception as error:
+                # błąd jednej aktualizacji, a nie całego wątku – konsument działa dalej
+                with self._lock:
+                    self._errors += 1
+                try:
+                    self._alerts.put_nowait(f"[BŁĄD] {item!r}: {error}")
+                except queue.Full:
+                    pass
+            finally:
+                self._inbox.task_done()
