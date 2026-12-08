@@ -5,6 +5,9 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
+#mm
+from worker import CatalogSyncWorker
+
 #jo
 _STOP = object()
 
@@ -163,3 +166,87 @@ class RatingUpdater:
                     pass
             finally:
                 self._inbox.task_done()
+
+#mm
+PLATFORMS = ("Netflix", "Max")
+
+#mm
+class RatingPipeline:
+    """Cały potok: 2 producenci (platformy VOD) -> kolejka -> RatingUpdater -> wątek zapisujący -> rating_updates."""
+
+    def __init__(
+        self,
+        db_path: str | Path,
+        known_titles: dict[str, int],
+        interval: float = 20.0,
+        queue_size: int = 20,
+        batch_size: int = 10,
+        flush_every: float = 0.5,
+    ) -> None:
+        self._updates: queue.Queue = queue.Queue(maxsize=queue_size)
+        self._writer = BatchDbWriter(db_path, batch_size=batch_size, flush_every=flush_every)
+        self._updater = RatingUpdater(self._updates, known_titles, self._writer)
+        self._producers = [
+            CatalogSyncWorker(list(known_titles), interval=interval, platform=platform, sink=self._updates)
+            for platform in PLATFORMS
+        ]
+        self._submitted = 0
+        self._rejected = 0
+        self._lock = threading.Lock()
+
+    def start(self) -> None:
+        """Uruchamiamy od ujścia do źródła: najpierw zapis, potem konsument, na końcu producenci."""
+        self._writer.start()
+        self._updater.start()
+        for producer in self._producers:
+            producer.start()
+
+    def submit(self, update: dict) -> bool:
+        """Ręczny producent (np. testy): czeka najwyżej 0.5 s na miejsce w kolejce, potem odrzuca."""
+        try:
+            self._updates.put(update, timeout=0.5)
+        except queue.Full:
+            with self._lock:
+                self._rejected += 1
+            return False
+        with self._lock:
+            self._submitted += 1
+        return True
+
+    def set_titles(self, known_titles: dict[str, int]) -> None:
+        self._updater.set_known_titles(known_titles)
+        for producer in self._producers:
+            producer.set_titles(list(known_titles))
+
+    def shutdown(self) -> None:
+        """Zamykamy od źródła do ujścia, więc nic się nie gubi."""
+        for producer in self._producers:
+            producer.stop()
+        self._updates.put(_STOP)
+        self._updater.join(timeout=5.0)
+        self._writer.stop()
+
+    def threads_alive(self) -> int:
+        workers = [*self._producers, self._updater, self._writer]
+        return sum(1 for worker in workers if worker.is_alive())
+
+    def stats(self) -> dict:
+        """Bilans potoku: ile wyprodukowano, ile przetworzono, ile błędów i ile zapisano w bazie."""
+        produced = sum(p.updates_count() - p.dropped_count() for p in self._producers)
+        with self._lock:
+            produced += self._submitted
+            rejected = self._rejected + sum(p.dropped_count() for p in self._producers)
+        return {
+            "wyprodukowano": produced,
+            "przetworzono": self._updater.processed_count(),
+            "bledy": self._updater.errors_count(),
+            "zapisano": self._writer.saved_count(),
+            "odrzucono": rejected,
+        }
+
+    def drain_alerts(self) -> list[str]:
+        alerts: list[str] = []
+        for producer in self._producers:
+            alerts.extend(producer.drain_alerts())
+        alerts.extend(self._updater.drain_alerts())
+        return alerts
