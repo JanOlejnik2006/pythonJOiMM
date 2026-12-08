@@ -18,6 +18,9 @@ Testy: `python test_models.py`, `python test_manager.py`, `python test_database.
 
 ## Historia wersji
 
+### 5.1.4 (2026-12-08) – hotfix
+- czytelniejszy komunikat: „liczba elementów w kolejce: N” zamiast „w kolejce: N”
+
 ### 5.1.3 (2026-12-08) – hotfix
 - komunikat o błędnej aktualizacji w potoku pokazuje numer błędu i liczbę błędów do tej pory
 
