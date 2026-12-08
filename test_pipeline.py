@@ -62,11 +62,74 @@ def test_3_dwoch_producentow_w_potoku():
             conn.close()
         assert platforms == {"Netflix", "Max"}, "Obie platformy (dwaj producenci) powinny coś zapisać"
 
+#mm
+def make_pipeline(db_path: Path) -> RatingPipeline:
+    """Potok z bardzo długim interwałem: producenci w tle nic nie robią, więc wiemy dokładnie, ile wysłaliśmy."""
+    return RatingPipeline(db_path, TITLES, interval=60.0, queue_size=5, batch_size=4, flush_every=0.05)
+
+#mm
+def test_4_bilans_wyprodukowano_rowna_sie_zapisano():
+    with tempfile.TemporaryDirectory() as folder:
+        db_path = Path(folder) / "test.db"
+        pipeline = make_pipeline(db_path)
+        pipeline.start()
+        for number in range(30):
+            assert pipeline.submit({"platform": "test", "title": "Incepcja", "rating": 5 + number % 5})
+        pipeline.shutdown()
+        stats = pipeline.stats()
+        assert stats["wyprodukowano"] == 30
+        assert stats["zapisano"] == 30, "Wartownik na końcu kolejki – nic nie może zginąć przy zamykaniu"
+        assert count_rows(db_path) == 30
+
+#mm
+def test_5_bledny_element_nie_zabija_konsumenta():
+    with tempfile.TemporaryDirectory() as folder:
+        db_path = Path(folder) / "test.db"
+        pipeline = make_pipeline(db_path)
+        pipeline.start()
+        updates = [
+            {"platform": "test", "title": "Incepcja", "rating": 8.0},
+            {"platform": "test", "title": "Nie ma takiego", "rating": 8.0},
+            {"platform": "test", "title": "Gladiator", "rating": 42},
+            "zupełnie zły element",
+            {"platform": "test", "title": "Breaking Bad", "rating": 9.5},
+        ]
+        for update in updates:
+            pipeline.submit(update)
+        pipeline.shutdown()
+        stats = pipeline.stats()
+        assert stats["bledy"] == 3
+        assert stats["przetworzono"] == 2 and stats["zapisano"] == 2
+        assert count_rows(db_path) == 2
+        alerts = [alert for alert in pipeline.drain_alerts() if alert.startswith("[BŁĄD]")]
+        assert len(alerts) == 3
+        assert any("nieznany tytuł" in alert for alert in alerts)
+        assert any("spoza skali" in alert for alert in alerts)
+
+#mm
+def test_6_wygaszenie_wszystkich_watkow_i_pelna_kolejka():
+    with tempfile.TemporaryDirectory() as folder:
+        db_path = Path(folder) / "test.db"
+        pipeline = make_pipeline(db_path)
+        pipeline.start()
+        assert pipeline.threads_alive() == 4, "2 producentów + konsument + wątek zapisujący"
+        started = time.perf_counter()
+        pipeline.shutdown()
+        assert time.perf_counter() - started < 2.0
+        assert pipeline.threads_alive() == 0
+    full = RatingPipeline(":memory:", TITLES, queue_size=1)
+    assert full.submit({"platform": "test", "title": "Incepcja", "rating": 7.0})
+    assert not full.submit({"platform": "test", "title": "Incepcja", "rating": 7.0}), "Pełna kolejka – queue.Full po 0.5 s"
+    assert full.stats()["odrzucono"] == 1
+
 #jo
 TESTS = [
     test_1_zapis_paczkami_i_resztka_przy_stop,
     test_2_producent_oddaje_do_kolejki_i_obsluguje_pelna,
     test_3_dwoch_producentow_w_potoku,
+    test_4_bilans_wyprodukowano_rowna_sie_zapisano,
+    test_5_bledny_element_nie_zabija_konsumenta,
+    test_6_wygaszenie_wszystkich_watkow_i_pelna_kolejka,
 ]
 
 #jo
