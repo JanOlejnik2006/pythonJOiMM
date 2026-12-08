@@ -58,3 +58,6 @@ jobs:
 
       - name: Testy wątku w tle
         run: python test_worker.py
+
+      - name: Testy potoku producent–konsument
+        run: python test_pipeline.py
