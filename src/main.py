@@ -2,7 +2,7 @@
 from pymongo.errors import PyMongoError
 from data import STATUS, VIEW
 from database import DB_FILE, WatchlistRepository, get_connection, migrate_json_watchlist
-from db import load_movies, normalize_movies, save_movie, update_movie
+from db import load_movies, normalize_movies, save_movie, update_audience_ratings, update_movie
 from network import is_online
 from services import (
     apply_view, display_items, find_by_id, get_field_values,
@@ -41,7 +41,14 @@ def watchlist_titles() -> dict[str, int]:
     return {media.title: media.title_id for media in WATCHLIST.items}
 
 #jo
-PIPELINE = RatingPipeline(DB_FILE, watchlist_titles(), interval=SYNC_INTERVAL)
+def send_audience_ratings(rows: list) -> int:
+    """Woła ją wątek zapisujący po każdej paczce: wysyła oceny widzów na serwer. Offline nic nie wysyła."""
+    if not STATUS["online"]:
+        return 0
+    return update_audience_ratings(rows)
+
+#jo
+PIPELINE = RatingPipeline(DB_FILE, watchlist_titles(), interval=SYNC_INTERVAL, on_saved=send_audience_ratings)
 
 #jo
 def refresh_sync_titles():
@@ -168,7 +175,18 @@ def show_movies():
         f"Pozycji: {len(catalog)} ({kinds}) | Łączny czas: {catalog.total_runtime_hours()} h | "
         f"Waga odtwarzania: {catalog.total_playback_weight()} h"
     )
+    show_audience_ratings()
     show_details(catalog)
+
+#jo
+def show_audience_ratings():
+    """Ostatnia średnia ocen widzów z potoku dla tytułów z watchlisty (te same wartości idą na serwer)."""
+    latest = PIPELINE.latest_ratings(DB_FILE)
+    if not latest:
+        return
+    print("Średnia ocen widzów (ostatnia aktualizacja z potoku):")
+    for row in latest:
+        print(f"  {row['title']}: {row['rating']} ({row['platform']}, {row['created_at']})")
 
 #mm
 def show_details(catalog: MediaCatalogManager):
@@ -532,6 +550,7 @@ def show_sync_status():
         f"błędne: {stats['bledy']} | zapisano: {stats['zapisano']} | odrzucono: {stats['odrzucono']}"
     )
     print(f"Wszystkich aktualizacji w bazie (rating_updates): {PIPELINE.rows_in_db(DB_FILE)}")
+    print(f"Wysłano na serwer (Atlas): {stats['na_serwer']} | nieudane wysyłki: {stats['bledy_serwera']}")
 
 #mm (edit:jo)
 def handle_menu_choice(choice: str) -> bool:

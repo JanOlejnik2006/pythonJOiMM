@@ -292,7 +292,7 @@ W żadnym teście program się nie wywalił i nie pokazał `Traceback`.
 ## 5. Podział pracy (Zadanie 2)
 * **Mateusz Mazur:** podpięcie watchlisty pod `storage.py` w `main.py` i `services.py`, średnia ocena w watchliście, opcja „0. Anuluj” przy wyborze filmu do dodania lub usunięcia, podpowiedź „Czy chodziło o…?” przy literówce w wyszukiwarce, kopie zapasowe z rotacją, uzupełnianie brakujących pól filmów, komunikat o braku internetu, data premiery filmów, sprawozdanie do Zadania 2, status online/offline w menu, tryb offline (filmy z bazy albo z kopii JSON, blokada dodawania offline), sprawozdanie o trybie offline, ponowne łączenie online w menu, drobne poprawki – 16 commitów.
 * **Jan Olejnik:** moduł `storage.py` (zapis i odczyt CSV, obsługa braku i uszkodzenia pliku), przeniesienie filtra i sortowania do `data.py`, komunikat przy braku połączenia z bazą, źródła w sprawozdaniu, lepsza wyszukiwarka (bez polskich znaków i wielkości liter, kilka słów w dowolnej kolejności, szukanie też po gatunku i platformie), zapis atomowy watchlisty, kwarantanna uszkodzonego pliku i odtwarzanie z kopii, czas w pliku watchlisty w formacie godzina:minuta, poprawka komunikatu przy braku internetu, sprawdzanie internetu pingiem, zapis atomowy kopii filmów do JSON z kopiami zapasowymi, odczyt kopii JSON z kwarantanną i odtworzeniem z .bak, priorytet wyników zaczynających się od szukanej frazy, data aktualizacji lokalnego zapisu w menu, usunięcie zbędnych źródeł, kolejkowanie dodawania filmów offline, poprawka zajętych ID przy wysyłaniu kolejki – 17 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 70 commitów, Mateusz Mazur 66 commitów (razem z Zadaniem 3, 4 i 5).
+* **Łącznie w repozytorium:** Jan Olejnik 72 commity, Mateusz Mazur 66 commitów (razem z Zadaniem 3, 4 i 5).
 
 ---
 ---
@@ -651,8 +651,8 @@ Wynik: 5/5 testów zaliczonych.
 
 ## 5. Podział pracy (Zadanie 5)
 * **Mateusz Mazur:** autotesty wątku w `test_worker.py`, test odświeżania listy i limitu kolejki, opcja „Status synchronizacji w tle” w menu, sprawozdanie i README do Zadania 5, konsument `RatingUpdater` odporny na błędne aktualizacje, potok `RatingPipeline` z dwoma producentami i zamykaniem od źródła do ujścia, autotesty potoku (bilans, błędny element, wygaszenie wątków), sprawozdanie i README do części 2 – 8 commitów.
-* **Jan Olejnik:** klasa `CatalogSyncWorker` ze stanem pod `Lock` i kolejką powiadomień, wątek w tle z `Event` (start, stop i natychmiastowe zatrzymanie), synchronizacja w tle w programie i powiadomienia przed menu, odświeżanie listy tytułów wątku po zmianie watchlisty, autotesty na GitHub Actions (Linux, Windows, macOS), producenci oddający aktualizacje do wspólnej kolejki, wątek zapisujący paczkami do SQLite, potok ocen w programie z bilansem w menu, autotesty wątku zapisującego i producentów – 9 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 70 commitów, Mateusz Mazur 66 commitów.
+* **Jan Olejnik:** klasa `CatalogSyncWorker` ze stanem pod `Lock` i kolejką powiadomień, wątek w tle z `Event` (start, stop i natychmiastowe zatrzymanie), synchronizacja w tle w programie i powiadomienia przed menu, odświeżanie listy tytułów wątku po zmianie watchlisty, autotesty na GitHub Actions (Linux, Windows, macOS), producenci oddający aktualizacje do wspólnej kolejki, wątek zapisujący paczkami do SQLite, potok ocen w programie z bilansem w menu, autotesty wątku zapisującego i producentów, osobny status testów dla `main` i `develop` w README, oceny widzów z potoku wysyłane na serwer i widoczne w kolekcji (hotfix 5.1.1) – 11 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 72 commity, Mateusz Mazur 66 commitów.
 
 ## 6. Potok producent–konsument i SQLite w wątkach (Laboratorium 5.2)
 
@@ -713,8 +713,9 @@ Wszystkich aktualizacji w bazie (rating_updates): 10
 [OK]   test_4_bilans_wyprodukowano_rowna_sie_zapisano
 [OK]   test_5_bledny_element_nie_zabija_konsumenta
 [OK]   test_6_wygaszenie_wszystkich_watkow_i_pelna_kolejka
+[OK]   test_7_wysylka_na_serwer_po_kazdej_paczce
 
-Wynik: 6/6 testów zaliczonych.
+Wynik: 7/7 testów zaliczonych.
 ```
 * **test 1:** 25 wierszy przy paczce 10 – dwie pełne paczki i resztka 5 zapisana przy `stop()`.
 * **test 2:** producent przy pełnej kolejce odrzuca aktualizację i zgłasza to w alercie.
@@ -722,5 +723,7 @@ Wynik: 6/6 testów zaliczonych.
 * **test 4:** bilans – wysłano 30, zapisano 30, w bazie 30 wierszy.
 * **test 5:** nieznany tytuł, ocena 42 i zupełnie zły element dają 3 błędy, a 2 poprawne aktualizacje i tak trafiają do bazy.
 * **test 6:** wszystkie 4 wątki gasną po `shutdown()`, a pełna kolejka kończy się `queue.Full`.
+
+**Hotfix 5.1.1 – oceny widzów na serwerze.** Po zapisaniu każdej paczki wątek zapisujący przekazuje ją dalej (funkcja `on_saved`), a program wysyła ostatnią średnią ocen widzów do MongoDB Atlas, do osobnego pola `audience_rating` – nasze własne oceny (`rating`) zostają nietknięte. Offline nic nie jest wysyłane, a błąd serwera tylko zwiększa licznik „nieudane wysyłki” i nie zatrzymuje wątku. W „3. Wyświetl kolekcję” pod tabelą widać ostatnią ocenę widzów dla każdego tytułu, a opcja 11 pokazuje, ile wysłano na serwer. Test `test_7_wysylka_na_serwer_po_kazdej_paczce` sprawdza, że wszystkie zapisane wiersze idą dalej i że awaria „serwera” nie zabija wątku.
 
 Testy działają na pliku tymczasowym (`tempfile`), bo baza `:memory:` jest prywatna dla jednego połączenia, a tu piszą i czytają różne wątki. Wszystkie testy odpalają się też same na GitHub Actions na Linuksie, Windowsie i macOS (`.github/workflows/testy.yml`).

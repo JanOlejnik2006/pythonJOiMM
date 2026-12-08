@@ -27,8 +27,11 @@ CREATE TABLE IF NOT EXISTS rating_updates (
 class BatchDbWriter:
     """Jedyny wątek, który pisze do bazy: zbiera wiersze z kolejki i zapisuje je paczkami."""
 
-    def __init__(self, db_path: str | Path, batch_size: int = 10, flush_every: float = 0.5) -> None:
+    def __init__(self, db_path: str | Path, batch_size: int = 10, flush_every: float = 0.5, on_saved=None) -> None:
         self._db_path = str(db_path)
+        self._on_saved = on_saved
+        self._sent = 0
+        self._send_errors = 0
         self._batch_size = batch_size
         self._flush_every = flush_every
         self._inbox: queue.Queue = queue.Queue()
@@ -55,6 +58,11 @@ class BatchDbWriter:
     def saved_count(self) -> int:
         with self._lock:
             return self._saved
+
+    def sent_count(self) -> tuple[int, int]:
+        """Ile wierszy wysłano dalej (np. na serwer) i ile wysyłek się nie udało."""
+        with self._lock:
+            return self._sent, self._send_errors
 
     def _run(self) -> None:
         # Połączenie powstaje TU, w wątku, który jako jedyny z niego korzysta.
@@ -90,7 +98,21 @@ class BatchDbWriter:
             )
         with self._lock:
             self._saved += len(batch)
+        self._send(list(batch))
         batch.clear()
+
+    def _send(self, rows: list[tuple]) -> None:
+        """Po zapisie paczki przekazuje ją dalej (main.py wysyła oceny na serwer). Błąd wysyłki nie zabija wątku."""
+        if self._on_saved is None:
+            return
+        try:
+            sent = self._on_saved(rows)
+        except Exception:
+            with self._lock:
+                self._send_errors += 1
+            return
+        with self._lock:
+            self._sent += sent
 
 #mm
 class RatingUpdater:
@@ -182,9 +204,10 @@ class RatingPipeline:
         queue_size: int = 20,
         batch_size: int = 10,
         flush_every: float = 0.5,
+        on_saved=None,
     ) -> None:
         self._updates: queue.Queue = queue.Queue(maxsize=queue_size)
-        self._writer = BatchDbWriter(db_path, batch_size=batch_size, flush_every=flush_every)
+        self._writer = BatchDbWriter(db_path, batch_size=batch_size, flush_every=flush_every, on_saved=on_saved)
         self._updater = RatingUpdater(self._updates, known_titles, self._writer)
         self._producers = [
             CatalogSyncWorker(list(known_titles), interval=interval, platform=platform, sink=self._updates)
@@ -242,6 +265,8 @@ class RatingPipeline:
             "bledy": self._updater.errors_count(),
             "zapisano": self._writer.saved_count(),
             "odrzucono": rejected,
+            "na_serwer": self._writer.sent_count()[0],
+            "bledy_serwera": self._writer.sent_count()[1],
         }
 
     #jo
@@ -251,6 +276,22 @@ class RatingPipeline:
         try:
             conn.execute(DDL_RATING_UPDATES)
             return conn.execute("SELECT COUNT(*) FROM rating_updates;").fetchone()[0]
+        finally:
+            conn.close()
+
+    #jo
+    def latest_ratings(self, db_path: str | Path) -> list[dict]:
+        """Ostatnia średnia ocen widzów dla każdego tytułu (najnowszy wiersz z rating_updates), własnym połączeniem."""
+        conn = sqlite3.connect(str(db_path), timeout=5.0)
+        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute(DDL_RATING_UPDATES)
+            rows = conn.execute(
+                "SELECT title, platform, rating, created_at FROM rating_updates "
+                "WHERE update_id IN (SELECT MAX(update_id) FROM rating_updates GROUP BY media_id) "
+                "ORDER BY title;"
+            ).fetchall()
+            return [dict(row) for row in rows]
         finally:
             conn.close()
 
