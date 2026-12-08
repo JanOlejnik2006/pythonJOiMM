@@ -1,7 +1,7 @@
 #jo (edit:mm)
 from pymongo.errors import PyMongoError
 from data import STATUS, VIEW
-from database import WatchlistRepository, get_connection, migrate_json_watchlist
+from database import DB_FILE, WatchlistRepository, get_connection, migrate_json_watchlist
 from db import load_movies, normalize_movies, save_movie, update_movie
 from network import is_online
 from services import (
@@ -15,7 +15,7 @@ from storage import (
     save_movies_cache, save_pending_movies,
 )
 from validators import get_date_input, get_float_input, get_int_input, get_non_empty_string, get_yes_no
-from worker import CatalogSyncWorker
+from pipeline import RatingPipeline
 
 #jo
 REPO = WatchlistRepository(get_connection())
@@ -37,17 +37,21 @@ WATCHLIST_ID, WATCHLIST = open_watchlist()
 SYNC_INTERVAL = 20.0
 
 #jo
-SYNC = CatalogSyncWorker([media.title for media in WATCHLIST.items], interval=SYNC_INTERVAL)
+def watchlist_titles() -> dict[str, int]:
+    return {media.title: media.title_id for media in WATCHLIST.items}
+
+#jo
+PIPELINE = RatingPipeline(DB_FILE, watchlist_titles(), interval=SYNC_INTERVAL)
 
 #jo
 def refresh_sync_titles():
-    """Po zmianie watchlisty wątek w tle dostaje aktualną listę tytułów."""
-    SYNC.set_titles([media.title for media in WATCHLIST.items])
+    """Po zmianie watchlisty producenci i konsument dostają aktualną listę tytułów."""
+    PIPELINE.set_titles(watchlist_titles())
 
 #jo
 def print_sync_alerts():
-    """Wątek w tle nie drukuje sam – powiadomienia wypisuje wątek główny, zanim pokaże menu."""
-    for alert in SYNC.drain_alerts():
+    """Wątki w tle nie drukują same – powiadomienia wypisuje wątek główny, zanim pokaże menu."""
+    for alert in PIPELINE.drain_alerts():
         print(alert)
 
 #mm
@@ -152,7 +156,7 @@ def print_menu():
     print("8. Połącz z bazą (online)")
     print("9. Wyjście z programu")
     print("10. Wyciągnięcie filmu z bazy")
-    print("11. Status synchronizacji w tle")
+    print("11. Status potoku ocen")
     print("-" * 40)
 
 #mm (edit:jo)
@@ -518,17 +522,16 @@ def get_from_db():
     if not found:
         print("Nie znaleziono filmu o takim tytule.")
 
-#mm
+#mm (edit:jo)
 def show_sync_status():
-    """Podgląd stanu wątku: liczba aktualizacji i ostatnie oceny (kopia pobrana pod Lock)."""
-    state = "działa" if SYNC.is_alive() else "zatrzymany"
-    print(f"\nWątek synchronizacji: {state} | co {SYNC_INTERVAL:.0f} s | aktualizacji: {SYNC.updates_count()}")
-    ratings = SYNC.last_ratings()
-    if not ratings:
-        print("Brak aktualizacji – poczekaj chwilę albo dodaj coś do watchlisty.")
-        return
-    for title, rating in sorted(ratings.items()):
-        print(f"  {title}: {rating}")
+    """Bilans potoku ocen: liczniki pobrane pod Lock i liczba wierszy w bazie."""
+    stats = PIPELINE.stats()
+    print(f"\nPotok ocen: aktywne wątki {PIPELINE.threads_alive()} z 4 | producenci co {SYNC_INTERVAL:.0f} s")
+    print(
+        f"Wyprodukowano: {stats['wyprodukowano']} | przetworzono: {stats['przetworzono']} | "
+        f"błędne: {stats['bledy']} | zapisano: {stats['zapisano']} | odrzucono: {stats['odrzucono']}"
+    )
+    print(f"Wszystkich aktualizacji w bazie (rating_updates): {PIPELINE.rows_in_db(DB_FILE)}")
 
 #mm (edit:jo)
 def handle_menu_choice(choice: str) -> bool:
@@ -587,7 +590,7 @@ def main():
     STATUS["online"] = is_online()
     if not STATUS["online"]:
         print_offline_info()
-    SYNC.start()
+    PIPELINE.start()
     running = True
     try:
         while running:
@@ -600,7 +603,7 @@ def main():
                 STATUS["online"] = False
                 print_offline_info()
     finally:
-        SYNC.stop()
+        PIPELINE.shutdown()
 
 #mm
 if __name__ == "__main__":
