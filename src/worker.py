@@ -7,8 +7,18 @@ import threading
 class CatalogSyncWorker:
     """Wątek w tle: co jakiś czas symuluje nową średnią ocen widzów dla tytułu z watchlisty."""
 
-    def __init__(self, titles: list[str], interval: float = 20.0, seed: int | None = None) -> None:
+    def __init__(
+        self,
+        titles: list[str],
+        interval: float = 20.0,
+        seed: int | None = None,
+        platform: str = "",
+        sink: queue.Queue | None = None,
+    ) -> None:
         self._titles: list[str] = list(titles)
+        self._platform = platform
+        self._sink = sink
+        self._dropped = 0
         self._interval = interval
         self._random = random.Random(seed)
         self._alerts: queue.Queue[str] = queue.Queue(maxsize=100)
@@ -16,7 +26,7 @@ class CatalogSyncWorker:
         self._last_ratings: dict[str, float] = {}
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
-        self._thread = threading.Thread(target=self._run, name="catalog-sync", daemon=True)
+        self._thread = threading.Thread(target=self._run, name=f"catalog-sync-{platform or 'main'}", daemon=True)
 
     def _run(self) -> None:
         """Pętla wątku: wait() śpi interval sekund, ale budzi się od razu po stop() i wtedy zwraca True."""
@@ -43,12 +53,31 @@ class CatalogSyncWorker:
             rating = round(self._random.uniform(5.0, 10.0), 1)
             self._updates += 1
             self._last_ratings[title] = rating
-        message = f"[SYNC] {title}: nowa średnia ocen widzów {rating}"
+        prefix = f"[SYNC {self._platform}]" if self._platform else "[SYNC]"
+        message = f"{prefix} {title}: nowa średnia ocen widzów {rating}"
+        if self._sink is not None and not self._send({"platform": self._platform, "title": title, "rating": rating}):
+            message = f"{prefix} kolejka potoku pełna – pominięto aktualizację {title}"
         try:
             self._alerts.put_nowait(message)
         except queue.Full:
             pass
         return message
+
+    #jo
+    def _send(self, update: dict) -> bool:
+        """Producent w potoku: oddaje aktualizację do wspólnej kolejki. Gdy kolejka jest pełna dłużej niż 0.5 s – rezygnuje."""
+        try:
+            self._sink.put(update, timeout=0.5)
+            return True
+        except queue.Full:
+            with self._lock:
+                self._dropped += 1
+            return False
+
+    #jo
+    def dropped_count(self) -> int:
+        with self._lock:
+            return self._dropped
 
     def set_titles(self, titles: list[str]) -> None:
         """Bezpieczna podmiana listy tytułów, które wątek odświeża."""
