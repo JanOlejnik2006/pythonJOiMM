@@ -18,6 +18,9 @@ Testy: `python test_models.py`, `python test_manager.py`, `python test_database.
 
 ## Historia wersji
 
+### 5.1.3 (2026-12-08) – hotfix
+- komunikat o błędnej aktualizacji w potoku pokazuje numer błędu i liczbę błędów do tej pory
+
 ### 5.1.2 (2026-12-08) – hotfix
 - przy każdym dodaniu aktualizacji do kolejki potoku komunikat pokazuje, ile elementów jest w kolejce
 
