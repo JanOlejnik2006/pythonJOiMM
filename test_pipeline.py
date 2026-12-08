@@ -104,6 +104,8 @@ def test_5_bledny_element_nie_zabija_konsumenta():
         assert count_rows(db_path) == 2
         alerts = [alert for alert in pipeline.drain_alerts() if alert.startswith("[BŁĄD]")]
         assert len(alerts) == 3
+        assert [alert.split()[1] for alert in alerts] == ["#1", "#2", "#3"], "Każdy błąd ma swój numer z kolei"
+        assert alerts[-1].endswith("błędów do tej pory: 3")
         assert any("nieznany tytuł" in alert for alert in alerts)
         assert any("spoza skali" in alert for alert in alerts)
 

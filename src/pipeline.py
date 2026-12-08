@@ -182,8 +182,9 @@ class RatingUpdater:
                 # błąd jednej aktualizacji, a nie całego wątku – konsument działa dalej
                 with self._lock:
                     self._errors += 1
+                    number = self._errors
                 try:
-                    self._alerts.put_nowait(f"[BŁĄD] {item!r}: {error}")
+                    self._alerts.put_nowait(f"[BŁĄD] #{number} {item!r}: {error} | błędów do tej pory: {number}")
                 except queue.Full:
                     pass
             finally:
