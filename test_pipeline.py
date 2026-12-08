@@ -39,8 +39,9 @@ def test_1_zapis_paczkami_i_resztka_przy_stop():
 def test_2_producent_oddaje_do_kolejki_i_obsluguje_pelna():
     sink: queue.Queue = queue.Queue(maxsize=2)
     producer = CatalogSyncWorker(list(TITLES), platform="Netflix", sink=sink, seed=1)
-    for _ in range(3):
-        producer.sync_once()
+    assert producer.sync_once().endswith("| w kolejce: 1")
+    assert producer.sync_once().endswith("| w kolejce: 2")
+    producer.sync_once()
     assert sink.qsize() == 2
     update = sink.get_nowait()
     assert update["platform"] == "Netflix" and update["title"] in TITLES

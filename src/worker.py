@@ -55,8 +55,11 @@ class CatalogSyncWorker:
             self._last_ratings[title] = rating
         prefix = f"[SYNC {self._platform}]" if self._platform else "[SYNC]"
         message = f"{prefix} {title}: nowa średnia ocen widzów {rating}"
-        if self._sink is not None and not self._send({"platform": self._platform, "title": title, "rating": rating}):
-            message = f"{prefix} kolejka potoku pełna – pominięto aktualizację {title}"
+        if self._sink is not None:
+            if self._send({"platform": self._platform, "title": title, "rating": rating}):
+                message += f" | w kolejce: {self._sink.qsize()}"
+            else:
+                message = f"{prefix} kolejka potoku pełna – pominięto aktualizację {title}"
         try:
             self._alerts.put_nowait(message)
         except queue.Full:

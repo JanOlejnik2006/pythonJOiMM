@@ -18,6 +18,9 @@ Testy: `python test_models.py`, `python test_manager.py`, `python test_database.
 
 ## Historia wersji
 
+### 5.1.2 (2026-12-08) – hotfix
+- przy każdym dodaniu aktualizacji do kolejki potoku komunikat pokazuje, ile elementów jest w kolejce
+
 ### 5.1.1 (2026-12-08) – hotfix
 - oceny widzów z potoku wysyłane na serwer (Atlas) do osobnego pola audience_rating – nasze oceny zostają
 - ostatnia średnia ocen widzów widoczna w „3. Wyświetl kolekcję”, a w opcji 11 liczba wysłanych na serwer
