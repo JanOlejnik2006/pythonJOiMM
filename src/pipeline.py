@@ -244,6 +244,16 @@ class RatingPipeline:
             "odrzucono": rejected,
         }
 
+    #jo
+    def rows_in_db(self, db_path: str | Path) -> int:
+        """Bilans w bazie: czytamy WŁASNYM połączeniem (nie pożyczamy połączenia wątku zapisującego)."""
+        conn = sqlite3.connect(str(db_path), timeout=5.0)
+        try:
+            conn.execute(DDL_RATING_UPDATES)
+            return conn.execute("SELECT COUNT(*) FROM rating_updates;").fetchone()[0]
+        finally:
+            conn.close()
+
     def drain_alerts(self) -> list[str]:
         alerts: list[str] = []
         for producer in self._producers:
