@@ -6,7 +6,7 @@ from db import load_movies, normalize_movies, save_movie, update_audience_rating
 from network import is_online
 from services import (
     apply_view, display_items, find_by_id, get_field_values,
-    next_id, search_items, suggest_title,
+    next_id, search_items, suggest_title, weighted_rating,
 )
 from manager import MediaCatalogManager
 from models import Series, Watchlist, media_from_dict
@@ -349,7 +349,7 @@ def print_watchlist_menu():
     print("9. Raport list i platform")
     print("10. Powrót do menu")
 
-#mm
+#mm (edit:jo)
 def show_watchlist():
     visible = apply_view(watchlist_dicts(), VIEW)
     display_items(visible)
@@ -357,6 +357,10 @@ def show_watchlist():
     minutes = shown.total_minutes()
     print(f"Łączny czas seansu: {minutes // 60} h {minutes % 60} min ({shown.total_runtime_hours()} h)")
     print(f"Średnia ocena obejrzanych: {shown.average_rating():.1f}")
+    rated = [media for media in shown.items if media.rating is not None]
+    if rated:
+        weighted = weighted_rating([m.rating for m in rated], [m.runtime_minutes() for m in rated])
+        print(f"Średnia ważona czasem seansu: {weighted:.2f}")
 
 #mm
 def choose_movie(items_list: list) -> dict | None:
