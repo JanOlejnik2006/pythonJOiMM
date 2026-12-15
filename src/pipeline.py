@@ -2,6 +2,7 @@
 import queue
 import sqlite3
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -125,6 +126,7 @@ class RatingUpdater:
         self._alerts: queue.Queue[str] = queue.Queue(maxsize=100)
         self._processed = 0
         self._errors = 0
+        self._work_delay = 0.0
         self._lock = threading.Lock()
         self._thread = threading.Thread(target=self._run, name=name, daemon=True)
 
@@ -140,6 +142,17 @@ class RatingUpdater:
     def set_known_titles(self, known_titles: dict[str, int]) -> None:
         with self._lock:
             self._known = dict(known_titles)
+
+    #jo
+    def set_work_delay(self, seconds: float) -> None:
+        """Symulacja cięższej pracy: konsument „myśli” tyle sekund nad każdą oceną."""
+        with self._lock:
+            self._work_delay = seconds
+
+    #jo
+    def work_delay(self) -> float:
+        with self._lock:
+            return self._work_delay
 
     def processed_count(self) -> int:
         with self._lock:
@@ -175,6 +188,9 @@ class RatingUpdater:
             try:
                 if item is _STOP:
                     break
+                delay = self.work_delay()
+                if delay > 0:
+                    time.sleep(delay)
                 self._writer.submit(self._check(item))
                 with self._lock:
                     self._processed += 1
@@ -217,6 +233,8 @@ class RatingPipeline:
         self._submitted = 0
         self._rejected = 0
         self._lock = threading.Lock()
+        self._flood_stop = threading.Event()
+        self._flood_thread: threading.Thread | None = None
 
     def start(self) -> None:
         """Uruchamiamy od ujścia do źródła: najpierw zapis, potem konsument, na końcu producenci."""
@@ -237,6 +255,33 @@ class RatingPipeline:
             self._submitted += 1
         return True
 
+    #jo
+    def flood(self, count: int, work_delay: float = 0.0) -> bool:
+        """Test obciążenia: osobny wątek każe producentom wygenerować `count` ocen jedna po drugiej,
+        a konsument pracuje `work_delay` s nad każdą – kolejka się zapycha, a nadmiar dostaje queue.Full."""
+        if self._flood_thread is not None and self._flood_thread.is_alive():
+            return False
+        self._updater.set_work_delay(work_delay)
+        self._flood_stop.clear()
+        self._flood_thread = threading.Thread(target=self._flood_run, args=(count,), name="flood", daemon=True)
+        self._flood_thread.start()
+        return True
+
+    #jo
+    def _flood_run(self, count: int) -> None:
+        for number in range(count):
+            if self._flood_stop.is_set():
+                break
+            self._producers[number % len(self._producers)].sync_once()
+
+    #jo
+    def flooding(self) -> bool:
+        return self._flood_thread is not None and self._flood_thread.is_alive()
+
+    #jo
+    def queue_size(self) -> int:
+        return self._updates.qsize()
+
     def set_titles(self, known_titles: dict[str, int]) -> None:
         self._updater.set_known_titles(known_titles)
         for producer in self._producers:
@@ -244,6 +289,10 @@ class RatingPipeline:
 
     def shutdown(self) -> None:
         """Zamykamy od źródła do ujścia, więc nic się nie gubi."""
+        self._flood_stop.set()
+        if self._flood_thread is not None:
+            self._flood_thread.join(timeout=2.0)
+        self._updater.set_work_delay(0.0)
         for producer in self._producers:
             producer.stop()
         self._updates.put(_STOP)

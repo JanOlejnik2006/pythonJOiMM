@@ -149,3 +149,17 @@ def find_by_id(items_list: list, item_id: int) -> dict | None:
         if item["id"] == item_id:
             return item
     return None
+
+#jo
+def weighted_rating(ratings: list[float], weights: list[float]) -> float:
+    """Średnia ważona ocen, np. waga = czas trwania (dłuższy seans liczy się bardziej)."""
+    if not ratings:
+        raise ValueError("Pusta lista ocen – nie ma z czego liczyć średniej.")
+    if len(ratings) != len(weights):
+        raise ValueError("Liczba ocen i wag musi być taka sama.")
+    for rating in ratings:
+        if not 1.0 <= rating <= 10.0:
+            raise ValueError(f"Ocena {rating} spoza skali 1-10.")
+    if any(weight < 0 for weight in weights) or sum(weights) == 0:
+        raise ValueError("Wagi muszą być nieujemne, a ich suma większa od zera.")
+    return round(sum(r * w for r, w in zip(ratings, weights)) / sum(weights), 2)
