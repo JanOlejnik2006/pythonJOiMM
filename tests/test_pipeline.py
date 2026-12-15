@@ -137,3 +137,37 @@ def test_blad_serwera_nie_zabija_watku_zapisujacego(tmp_path):
     stats = rating_pipeline.stats()
     assert stats["zapisano"] == 1 and stats["bledy_serwera"] == 1
     server.assert_called_once()
+
+#mm
+def wait_until(condition, timeout: float = 3.0) -> bool:
+    deadline = time.perf_counter() + timeout
+    while time.perf_counter() < deadline:
+        if condition():
+            return True
+        time.sleep(0.01)
+    return False
+
+#mm
+def test_zasypanie_zapycha_kolejke_i_nic_nie_ginie(pipeline, tmp_path):
+    assert pipeline.flood(30, work_delay=0.02)
+    assert wait_until(lambda: pipeline.queue_size() == 5), "Wolniejszy konsument – kolejka powinna dojść do limitu 5"
+    assert not pipeline.flood(10), "Drugie zasypywanie w trakcie pierwszego jest odrzucane"
+    assert wait_until(lambda: not pipeline.flooding(), timeout=5.0)
+    pipeline.shutdown()
+    stats = pipeline.stats()
+    assert stats["wyprodukowano"] == 30
+    assert stats["zapisano"] == 30, "Nawet przy zapchanej kolejce przy zamknięciu nic nie ginie"
+    assert count_rows(tmp_path / "test.db") == 30
+    assert pipeline.threads_alive() == 0
+
+#mm
+def test_bardzo_wolny_konsument_powoduje_queue_full(tmp_path):
+    slow = RatingPipeline(tmp_path / "test.db", TITLES, interval=60.0, queue_size=1, flush_every=0.05)
+    slow.start()
+    slow.flood(6, work_delay=0.8)
+    assert wait_until(lambda: slow.stats()["odrzucono"] >= 1), "Producent czeka 0.5 s, konsument 0.8 s – musi być queue.Full"
+    slow.shutdown()
+    stats = slow.stats()
+    assert stats["wyprodukowano"] == stats["przetworzono"] + stats["bledy"]
+    assert stats["zapisano"] == stats["przetworzono"]
+    assert any("kolejka potoku pełna" in alert for alert in slow.drain_alerts())
