@@ -53,9 +53,3 @@ jobs:
       # Testy z katalogu tests/ (pytest sam je znajduje, ustawienia w pytest.ini)
       - name: Testy pytest
         run: python -m pytest -v
-
-      - name: Testy wątku w tle
-        run: python test_worker.py
-
-      - name: Testy potoku producent–konsument
-        run: python test_pipeline.py
