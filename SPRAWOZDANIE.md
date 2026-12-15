@@ -292,7 +292,7 @@ W żadnym teście program się nie wywalił i nie pokazał `Traceback`.
 ## 5. Podział pracy (Zadanie 2)
 * **Mateusz Mazur:** podpięcie watchlisty pod `storage.py` w `main.py` i `services.py`, średnia ocena w watchliście, opcja „0. Anuluj” przy wyborze filmu do dodania lub usunięcia, podpowiedź „Czy chodziło o…?” przy literówce w wyszukiwarce, kopie zapasowe z rotacją, uzupełnianie brakujących pól filmów, komunikat o braku internetu, data premiery filmów, sprawozdanie do Zadania 2, status online/offline w menu, tryb offline (filmy z bazy albo z kopii JSON, blokada dodawania offline), sprawozdanie o trybie offline, ponowne łączenie online w menu, drobne poprawki – 16 commitów.
 * **Jan Olejnik:** moduł `storage.py` (zapis i odczyt CSV, obsługa braku i uszkodzenia pliku), przeniesienie filtra i sortowania do `data.py`, komunikat przy braku połączenia z bazą, źródła w sprawozdaniu, lepsza wyszukiwarka (bez polskich znaków i wielkości liter, kilka słów w dowolnej kolejności, szukanie też po gatunku i platformie), zapis atomowy watchlisty, kwarantanna uszkodzonego pliku i odtwarzanie z kopii, czas w pliku watchlisty w formacie godzina:minuta, poprawka komunikatu przy braku internetu, sprawdzanie internetu pingiem, zapis atomowy kopii filmów do JSON z kopiami zapasowymi, odczyt kopii JSON z kwarantanną i odtworzeniem z .bak, priorytet wyników zaczynających się od szukanej frazy, data aktualizacji lokalnego zapisu w menu, usunięcie zbędnych źródeł, kolejkowanie dodawania filmów offline, poprawka zajętych ID przy wysyłaniu kolejki – 17 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 74 commity, Mateusz Mazur 67 commitów (razem z Zadaniem 3, 4 i 5).
+* **Łącznie w repozytorium:** Jan Olejnik 77 commitów, Mateusz Mazur 71 commitów (razem z Zadaniem 3, 4, 5 i 6).
 
 ---
 ---
@@ -652,7 +652,7 @@ Wynik: 5/5 testów zaliczonych.
 ## 5. Podział pracy (Zadanie 5)
 * **Mateusz Mazur:** autotesty wątku w `test_worker.py`, test odświeżania listy i limitu kolejki, opcja „Status synchronizacji w tle” w menu, sprawozdanie i README do Zadania 5, konsument `RatingUpdater` odporny na błędne aktualizacje, potok `RatingPipeline` z dwoma producentami i zamykaniem od źródła do ujścia, autotesty potoku (bilans, błędny element, wygaszenie wątków), sprawozdanie i README do części 2, numer błędu i liczba błędów w komunikacie konsumenta (hotfix 5.1.3) – 9 commitów.
 * **Jan Olejnik:** klasa `CatalogSyncWorker` ze stanem pod `Lock` i kolejką powiadomień, wątek w tle z `Event` (start, stop i natychmiastowe zatrzymanie), synchronizacja w tle w programie i powiadomienia przed menu, odświeżanie listy tytułów wątku po zmianie watchlisty, autotesty na GitHub Actions (Linux, Windows, macOS), producenci oddający aktualizacje do wspólnej kolejki, wątek zapisujący paczkami do SQLite, potok ocen w programie z bilansem w menu, autotesty wątku zapisującego i producentów, osobny status testów dla `main` i `develop` w README, oceny widzów z potoku wysyłane na serwer i widoczne w kolekcji (hotfix 5.1.1), liczba elementów w kolejce przy każdym dodaniu (hotfix 5.1.2 i 5.1.4) – 13 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 74 commity, Mateusz Mazur 67 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 77 commitów, Mateusz Mazur 71 commitów.
 
 ## 6. Potok producent–konsument i SQLite w wątkach (Laboratorium 5.2)
 
@@ -729,3 +729,72 @@ Wynik: 7/7 testów zaliczonych.
 **Hotfix 5.1.3:** komunikat o błędnej aktualizacji podaje, który to błąd z kolei i ile błędów było do tej pory, np. `[BŁĄD] #3 {...}: ocena 42.0 spoza skali 1-10 | błędów do tej pory: 3`. Numer jest odczytywany pod tym samym `Lock`, pod którym rośnie licznik, więc dwa błędy nie dostaną tego samego numeru.
 
 Testy działają na pliku tymczasowym (`tempfile`), bo baza `:memory:` jest prywatna dla jednego połączenia, a tu piszą i czytają różne wątki. Wszystkie testy odpalają się też same na GitHub Actions na Linuksie, Windowsie i macOS (`.github/workflows/testy.yml`).
+
+---
+---
+
+# Zadanie 6 – Testy jednostkowe pytest (Laboratorium 6.1)
+
+## 1. Cel
+Nasze testy były zwykłymi skryptami `python test_*.py` z własną pętlą `TESTS`. Pierwszy błąd przerywał cały plik, a goły `AssertionError` nie pokazywał wartości. Przenieśliśmy wszystkie testy do katalogu `tests/` i przepisaliśmy je na **pytest**: sam znajduje testy, pokazuje wartości obu stron porównania i uruchamia każdy przypadek osobno.
+
+## 2. Struktura
+```text
+pytest.ini              # testpaths = tests, pythonpath = . src
+tests/
+├── conftest.py         # wspólne fikstury: repo (baza w tmp_path + yield) i watchlist
+├── test_models.py      # MediaTitle, Movie, Series, Watchlist
+├── test_manager.py     # MediaCatalogManager, dyskryminator typu
+├── test_database.py    # SQLite: klucze obce, CHECK, SQL injection, ROLLBACK, raporty
+├── test_worker.py      # CatalogSyncWorker: Thread, Event, Lock, Queue
+├── test_pipeline.py    # potok producent–konsument, zapis paczkami, zasypywanie
+└── test_cinestream.py  # średnia ważona ocen, baza, monkeypatch losowania
+```
+Uruchomienie: `pip install pytest` (raz), potem `python -m pytest -v`. Te same testy odpalają się na GitHub Actions na Linuksie, Windowsie i macOS.
+
+## 3. Wymagania punktu kontrolnego
+* **Struktura i skala:** katalog `tests/` z `conftest.py` i **71 testów** (z parametryzacją każdy zestaw liczy się osobno).
+* **Fikstura z `tmp_path` i `yield`:** `repo` w `conftest.py` tworzy świeżą bazę w katalogu tymczasowym dla każdego testu i po teście zamyka połączenie. Tak samo działają fikstury `worker` (po teście zatrzymuje wątek) i `pipeline` (po teście `shutdown()`).
+* **Parametryzacja i wyjątki:** np. `test_srednia_wazona_ocen` (5 zestawów ocen i wag, `pytest.approx`), `test_wiezy_check` (3 złe wiersze), `test_bledny_element_nie_zabija_konsumenta` (4 rodzaje popsutych danych). `pytest.raises` jest w kilkunastu testach, np. pusta lista ocen, ocena spoza skali, nieznany typ, klucz obcy.
+* **Izolacja zależności:** `monkeypatch` podmienia losowanie tytułu i oceny w `CatalogSyncWorker` (wynik zawsze ten sam), a `MagicMock` udaje serwer Atlas w teście wysyłki (`side_effect=len`) i jego awarię (`side_effect=ConnectionError`).
+
+## 4. Kluczowy fragment – parametryzacja i fikstura
+```python
+@pytest.mark.parametrize(
+    "ratings, weights, expected",
+    [
+        ([8.0], [120], 8.0),
+        ([8.0, 6.0], [1, 1], 7.0),
+        ([9.0, 5.0], [148, 90], 7.49),
+        ([10.0, 1.0, 5.5], [2820, 90, 0], 9.72),
+        ([7.3, 7.3, 7.3], [1, 5, 9], 7.3),
+    ],
+    ids=["jeden_film", "rowne_wagi", "dluzszy_film_wazy_wiecej", "serial_vs_film_waga_zero", "te_same_oceny"],
+)
+def test_srednia_wazona_ocen(ratings, weights, expected):
+    assert weighted_rating(ratings, weights) == pytest.approx(expected)
+```
+```python
+@pytest.fixture
+def repo(tmp_path):
+    """Świeża baza SQLite w katalogu tymczasowym dla każdego testu; po teście zamykamy połączenie."""
+    repository = WatchlistRepository(get_connection(tmp_path / "test.db"))
+    yield repository
+    repository._conn.close()
+```
+
+## 5. Nowe rzeczy w programie
+* **Średnia ważona ocen** (`weighted_rating` w `services.py`): w watchliście pod zwykłą średnią widać „Średnia ważona czasem seansu” – dłuższy film albo serial liczy się bardziej. Pusta lista, ocena spoza 1–10 albo złe wagi kończą się `ValueError`.
+* **Zasypywanie potoku** (opcja „12. Zasyp potok ocenami”): podajemy, ile ocen wygenerować (1–1000) i ile milisekund konsument ma „pracować” nad każdą (0–2000). Osobny wątek każe producentom generować oceny jedna po drugiej, więc kolejka dochodzi do limitu 20 i producenci czekają na miejsce, a przy pracy dłuższej niż 0.5 s na ocenę pojawia się `queue.Full`. Opcja 11 pokazuje, ile teraz czeka w kolejce. Przy wyjściu z programu zasypywanie jest przerywane, a czas pracy zerowany, więc zamknięcie trwa ułamek sekundy i nic nie ginie.
+
+## 6. Wynik
+```text
+python -m pytest -v
+...
+71 passed
+```
+
+## 7. Podział pracy (Zadanie 6)
+* **Mateusz Mazur:** migracja testów wątku i potoku do `tests/` (fikstury `worker` i `pipeline`, `MagicMock` serwera), testy CineStream z bazą w `tmp_path` i `monkeypatch` losowania, testy zasypywania potoku (zapchana kolejka i `queue.Full`), sprawozdanie i README do Zadania 6 – 4 commity.
+* **Jan Olejnik:** `pytest.ini`, `conftest.py` i migracja testów modeli, menedżera i bazy, GitHub Actions z pytest, średnia ważona ocen z testami `parametrize` i `raises`, opcja zasypania potoku z ustawianym czasem pracy konsumenta – 3 commity.
+* **Łącznie w repozytorium:** Jan Olejnik 77 commitów, Mateusz Mazur 71 commitów.

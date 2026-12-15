@@ -13,10 +13,17 @@ Testy odpalają się same na GitHubie na Linuksie, Windowsie i macOS:
 | `main` – wydanie | [![Testy main](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml/badge.svg?branch=main)](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml?query=branch%3Amain) |
 | `develop` – bieżąca praca | [![Testy develop](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml/badge.svg?branch=develop)](https://github.com/JanOlejnik2006/pythonJOiMM/actions/workflows/testy.yml?query=branch%3Adevelop) |
 
-Testy: `python test_models.py`, `python test_manager.py`, `python test_database.py`, `python test_worker.py` i `python test_pipeline.py`
+Testy (pytest, katalog `tests/`): najpierw raz `pip install pytest`, potem `python -m pytest -v`
 
 
 ## Historia wersji
+
+### 6.0.0 (2026-12-15)
+- testy przeniesione do katalogu tests/ i przepisane na pytest (conftest.py, fikstury z tmp_path i yield, parametrize, pytest.raises, pytest.approx)
+- średnia ważona ocen (czasem seansu) w watchliście, z testami parametryzowanymi
+- izolacja zależności w testach: monkeypatch losowania w CatalogSyncWorker i MagicMock zamiast serwera
+- opcja „12. Zasyp potok ocenami”: ustawiana liczba ocen i czas pracy konsumenta (test obciążenia)
+- GitHub Actions odpala teraz python -m pytest -v na Linuksie, Windowsie i macOS
 
 ### 5.1.4 (2026-12-08) – hotfix
 - czytelniejszy komunikat: „liczba elementów w kolejce: N” zamiast „w kolejce: N”

@@ -6,7 +6,7 @@ from db import load_movies, normalize_movies, save_movie, update_audience_rating
 from network import is_online
 from services import (
     apply_view, display_items, find_by_id, get_field_values,
-    next_id, search_items, suggest_title,
+    next_id, search_items, suggest_title, weighted_rating,
 )
 from manager import MediaCatalogManager
 from models import Series, Watchlist, media_from_dict
@@ -164,6 +164,7 @@ def print_menu():
     print("9. Wyjście z programu")
     print("10. Wyciągnięcie filmu z bazy")
     print("11. Status potoku ocen")
+    print("12. Zasyp potok ocenami (test obciążenia)")
     print("-" * 40)
 
 #mm (edit:jo)
@@ -349,7 +350,7 @@ def print_watchlist_menu():
     print("9. Raport list i platform")
     print("10. Powrót do menu")
 
-#mm
+#mm (edit:jo)
 def show_watchlist():
     visible = apply_view(watchlist_dicts(), VIEW)
     display_items(visible)
@@ -357,6 +358,10 @@ def show_watchlist():
     minutes = shown.total_minutes()
     print(f"Łączny czas seansu: {minutes // 60} h {minutes % 60} min ({shown.total_runtime_hours()} h)")
     print(f"Średnia ocena obejrzanych: {shown.average_rating():.1f}")
+    rated = [media for media in shown.items if media.rating is not None]
+    if rated:
+        weighted = weighted_rating([m.rating for m in rated], [m.runtime_minutes() for m in rated])
+        print(f"Średnia ważona czasem seansu: {weighted:.2f}")
 
 #mm
 def choose_movie(items_list: list) -> dict | None:
@@ -551,6 +556,22 @@ def show_sync_status():
     )
     print(f"Wszystkich aktualizacji w bazie (rating_updates): {PIPELINE.rows_in_db(DB_FILE)}")
     print(f"Wysłano na serwer (Atlas): {stats['na_serwer']} | nieudane wysyłki: {stats['bledy_serwera']}")
+    state = "trwa" if PIPELINE.flooding() else "nie trwa"
+    print(f"Teraz w kolejce: {PIPELINE.queue_size()} | zasypywanie: {state}")
+
+#jo
+def flood_pipeline():
+    """Test obciążenia potoku: ile ocen wygenerować i jak długo konsument ma pracować nad każdą."""
+    if not watchlist_titles():
+        print("Błąd: Watchlista jest pusta – producenci nie mają dla czego generować ocen.")
+        return
+    count = get_int_input("Ile ocen wygenerować? [1-1000]: ", 1, 1000)
+    delay_ms = get_int_input("Ile ms konsument pracuje nad jedną oceną? [0-2000]: ", 0, 2000)
+    if PIPELINE.flood(count, delay_ms / 1000):
+        print(f"Zasypywanie ruszyło w tle: {count} ocen, {delay_ms} ms pracy na każdą.")
+        print("Komunikaty pojawią się przed menu, a opcja 11 pokaże, ile czeka w kolejce.")
+    else:
+        print("Błąd: Poprzednie zasypywanie jeszcze trwa – sprawdź opcję 11.")
 
 #mm (edit:jo)
 def handle_menu_choice(choice: str) -> bool:
@@ -575,11 +596,13 @@ def handle_menu_choice(choice: str) -> bool:
             get_from_db()
         case "11":
             show_sync_status()
+        case "12":
+            flood_pipeline()
         case "9" | "q" | "exit":
             print("Zamykanie programu. Do widzenia!")
             return False
         case _:
-            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 11.")
+            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 12.")
     return True
 
 #mm (edit:jo)
@@ -615,7 +638,7 @@ def main():
         while running:
             print_sync_alerts()
             print_menu()
-            user_choice = input("Wybierz opcję [1-11]: ")
+            user_choice = input("Wybierz opcję [1-12]: ")
             try:
                 running = handle_menu_choice(user_choice)
             except PyMongoError:

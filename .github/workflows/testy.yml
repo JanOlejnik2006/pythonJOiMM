@@ -1,4 +1,4 @@
-# Autotesty CineStream na Linuksie, Windowsie (jak u Matiego) i macOS (jak u Jana)
+# Autotesty CineStream (pytest) na Linuksie, Windowsie (jak u Matiego) i macOS (jak u Jana)
 # przy każdym Pull Requeście i pushu do main albo develop. Testy nie potrzebują bazy
 # ani internetu: SQLite działa w pamięci (:memory:), a Mongo nie jest w nich używane.
 
@@ -47,17 +47,9 @@ jobs:
       - name: Sprawdzenie składni
         run: python -m compileall -q src
 
-      - name: Testy modeli
-        run: python test_models.py
+      - name: Instalacja pytest
+        run: python -m pip install pytest
 
-      - name: Testy menedżera
-        run: python test_manager.py
-
-      - name: Testy bazy SQLite
-        run: python test_database.py
-
-      - name: Testy wątku w tle
-        run: python test_worker.py
-
-      - name: Testy potoku producent–konsument
-        run: python test_pipeline.py
+      # Testy z katalogu tests/ (pytest sam je znajduje, ustawienia w pytest.ini)
+      - name: Testy pytest
+        run: python -m pytest -v
