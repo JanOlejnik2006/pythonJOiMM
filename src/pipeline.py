@@ -218,7 +218,7 @@ class RatingPipeline:
         db_path: str | Path,
         known_titles: dict[str, int],
         interval: float = 20.0,
-        queue_size: int = 20,
+        queue_size: int = 200,
         batch_size: int = 10,
         flush_every: float = 0.5,
         on_saved=None,
