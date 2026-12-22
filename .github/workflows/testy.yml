@@ -53,3 +53,7 @@ jobs:
       # Testy z katalogu tests/ (pytest sam je znajduje, ustawienia w pytest.ini)
       - name: Testy pytest
         run: python -m pytest -v
+
+      # Skrypt sam sprawdza, że wersje przed i po optymalizacji dają te same wyniki
+      - name: Benchmark
+        run: python benchmark.py

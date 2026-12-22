@@ -16,6 +16,7 @@ from storage import (
 )
 from validators import get_date_input, get_float_input, get_int_input, get_non_empty_string, get_yes_no
 from pipeline import RatingPipeline
+from tag_index import TagIndex
 
 #jo
 REPO = WatchlistRepository(get_connection())
@@ -165,6 +166,8 @@ def print_menu():
     print("10. Wyciągnięcie filmu z bazy")
     print("11. Status potoku ocen")
     print("12. Zasyp potok ocenami (test obciążenia)")
+    print("13. Szukaj po tagach")
+    print("14. Sprawdź przepełnienie kolejki")
     print("-" * 40)
 
 #mm (edit:jo)
@@ -281,6 +284,19 @@ def search_movies():
         if suggestion:
             print(f"Czy chodziło o: {suggestion}?")
         return
+    display_items(results)
+
+#mm
+def search_by_tags():
+    """Szukanie po kilku tagach naraz (gatunek, platforma, film/serial) przez indeks odwrócony."""
+    index = TagIndex(get_catalog().as_dicts())
+    print(f"Dostępne tagi: {', '.join(index.tags())}")
+    query = get_non_empty_string("Podaj tagi po przecinku (np. netflix, sci-fi): ")
+    results = index.search(query.split(","))
+    if not results:
+        print("Brak pozycji, które mają wszystkie podane tagi.")
+        return
+    print(f"Znaleziono: {len(results)}")
     display_items(results)
 
 #jo (edit:mm)
@@ -573,6 +589,16 @@ def flood_pipeline():
     else:
         print("Błąd: Poprzednie zasypywanie jeszcze trwa – sprawdź opcję 11.")
 
+#mm
+def show_overflow_check():
+    """Upewniamy się, że przepełniona kolejka zgłasza błąd, a nie gubi ocen po cichu."""
+    accepted, error_raised = PIPELINE.check_overflow()
+    print(f"\nW kolejce zmieściło się elementów: {accepted}")
+    if error_raised:
+        print(f"Element nr {accepted + 1}: wystąpił błąd queue.Full – limit kolejki działa.")
+    else:
+        print("Błąd: Kolejka nie zgłosiła queue.Full – limit nie działa!")
+
 #mm (edit:jo)
 def handle_menu_choice(choice: str) -> bool:
     match choice.strip():
@@ -598,11 +624,15 @@ def handle_menu_choice(choice: str) -> bool:
             show_sync_status()
         case "12":
             flood_pipeline()
+        case "13":
+            search_by_tags()
+        case "14":
+            show_overflow_check()
         case "9" | "q" | "exit":
             print("Zamykanie programu. Do widzenia!")
             return False
         case _:
-            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 12.")
+            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 14.")
     return True
 
 #mm (edit:jo)
@@ -638,7 +668,7 @@ def main():
         while running:
             print_sync_alerts()
             print_menu()
-            user_choice = input("Wybierz opcję [1-12]: ")
+            user_choice = input("Wybierz opcję [1-14]: ")
             try:
                 running = handle_menu_choice(user_choice)
             except PyMongoError:

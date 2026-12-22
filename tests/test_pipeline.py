@@ -115,6 +115,21 @@ def test_pelna_kolejka_odrzuca():
     assert not full.submit({"platform": "test", "title": "Incepcja", "rating": 7.0}), "Pełna kolejka – queue.Full po 0.5 s"
     assert full.stats()["odrzucono"] == 1
 
+#jo
+def test_przepelnienie_kolejki_rzuca_queue_full():
+    """Potoku nie uruchamiamy, więc nikt nie zabiera z kolejki: 200 ocen się mieści, 201. rzuca wyjątek."""
+    full = RatingPipeline(":memory:", TITLES)
+    update = {"platform": "test", "title": "Incepcja", "rating": 7.0}
+    for _ in range(200):
+        full._updates.put_nowait(update)
+    assert full.queue_size() == 200
+    with pytest.raises(queue.Full):
+        full._updates.put_nowait(update)
+    assert full.queue_size() == 200, "Odrzucona ocena nie może trafić do kolejki"
+    full._updates.get_nowait()
+    full._updates.put_nowait(update)
+    assert full.queue_size() == 200, "Po zwolnieniu miejsca kolejka znowu przyjmuje"
+
 #jo (edit:mm)
 def test_wysylka_na_serwer_po_kazdej_paczce(tmp_path):
     server = MagicMock(side_effect=len)
@@ -171,3 +186,15 @@ def test_bardzo_wolny_konsument_powoduje_queue_full(tmp_path):
     assert stats["wyprodukowano"] == stats["przetworzono"] + stats["bledy"]
     assert stats["zapisano"] == stats["przetworzono"]
     assert any("kolejka potoku pełna" in alert for alert in slow.drain_alerts())
+
+#mm
+@pytest.mark.parametrize("limit", [1, 5, 200])
+def test_sprawdzenie_przepelnienia_wykrywa_blad(limit):
+    checked = RatingPipeline(":memory:", TITLES, queue_size=limit)
+    assert checked.check_overflow() == (limit, True)
+    assert checked.queue_size() == 0, "Sprawdzenie nie może nic dołożyć do prawdziwej kolejki"
+
+#mm
+def test_sprawdzenie_przepelnienia_bez_limitu():
+    """queue_size=0 to kolejka bez limitu – queue.Full nie wystąpi i sprawdzenie musi to pokazać."""
+    assert RatingPipeline(":memory:", TITLES, queue_size=0).check_overflow() == (1, False)
