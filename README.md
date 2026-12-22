@@ -15,8 +15,17 @@ Testy odpalają się same na GitHubie na Linuksie, Windowsie i macOS:
 
 Testy (pytest, katalog `tests/`): najpierw raz `pip install pytest`, potem `python -m pytest -v`
 
+Pomiary wydajności (przed i po optymalizacji): `python benchmark.py`
+
 
 ## Historia wersji
+
+### 6.1.0 (2026-12-22)
+- benchmark.py: pomiary przed i po optymalizacji na 5000 filmów, cProfile i EXPLAIN QUERY PLAN
+- szybsze budowanie kolekcji: słownik ID w menedżerze zamiast przeglądania całej listy
+- opcja „13. Szukaj po tagach” (gatunek, platforma, film/serial) przez indeks odwrócony
+- indeksy SQLite na watchlist_id i rating, filtr oceny korzysta z indeksu
+- testy równoważności wersji przed i po, benchmark odpalany też na GitHub Actions
 
 ### 6.0.1 (2026-12-22)
 - większa kolejka potoku: limit 200 zamiast 20

@@ -1,4 +1,4 @@
-#jo
+#jo (edit:mm)
 import cProfile
 import io
 import pstats
@@ -10,8 +10,9 @@ from pathlib import Path
 
 #jo
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+from database import WatchlistRepository, explain_plan, get_connection
 from manager import MediaCatalogManager
-from models import media_from_dict
+from models import Watchlist, media_from_dict
 from services import normalize_text
 from tag_index import TagIndex, media_tags
 
@@ -109,6 +110,69 @@ def search_tags_fast(rows: list[dict], queries: list[list[str]]) -> list[list[in
     index = TagIndex(rows)
     return [[row["id"] for row in index.search(query)] for query in queries]
 
+#mm
+LIST_SIZE = 10
+MIN_RATING = 9.8
+
+#mm
+OLD_RATING_SQL = """
+SELECT * FROM media_items
+WHERE title LIKE :pattern AND (:min_rating IS NULL OR rating >= :min_rating)
+ORDER BY title ASC, item_id ASC;
+"""
+
+#mm
+def make_repository(rows: list[dict]) -> WatchlistRepository:
+    """Baza w pamięci: filmy podzielone na watchlisty po 10 pozycji."""
+    repo = WatchlistRepository(get_connection(":memory:"))
+    for start in range(0, len(rows), LIST_SIZE):
+        items = [media_from_dict(row) for row in rows[start:start + LIST_SIZE]]
+        repo.save_watchlist(Watchlist(f"Lista {start // LIST_SIZE + 1}", items))
+    return repo
+
+#mm
+def rating_search_slow(repo: WatchlistRepository) -> list[int]:
+    """Przed: warunek (:x IS NULL OR ...) nie pozwala użyć indeksu – pełny skan tabeli."""
+    rows = repo._conn.execute(OLD_RATING_SQL, {"pattern": "%%", "min_rating": MIN_RATING}).fetchall()
+    return [row["item_id"] for row in rows]
+
+#mm
+def rating_search_fast(repo: WatchlistRepository) -> list[int]:
+    sql, params = repo.search_query(min_rating=MIN_RATING)
+    return [row["item_id"] for row in repo._conn.execute(sql, params).fetchall()]
+
+#mm
+def report_n_plus_1(repo: WatchlistRepository) -> list[dict]:
+    """Antywzorzec N+1: jedno zapytanie o listy, a potem osobne zapytanie dla każdej z nich."""
+    report = []
+    for row in repo._conn.execute("SELECT watchlist_id, name FROM watchlists;").fetchall():
+        totals = repo._conn.execute(
+            "SELECT COUNT(*) AS titles, COALESCE(SUM(duration_min), 0) AS total_min, "
+            "COALESCE(ROUND(AVG(rating), 2), 0.0) AS avg_rating FROM media_items WHERE watchlist_id = ?;",
+            (row["watchlist_id"],),
+        ).fetchone()
+        report.append({**dict(row), **dict(totals)})
+    return sorted(report, key=lambda row: row["watchlist_id"])
+
+#mm
+def report_single_join(repo: WatchlistRepository) -> list[dict]:
+    """Raport z programu: te same dane jednym zapytaniem LEFT JOIN + GROUP BY."""
+    return sorted(repo.watchlist_report(), key=lambda row: row["watchlist_id"])
+
+#mm
+def print_plans(repo: WatchlistRepository) -> None:
+    """EXPLAIN QUERY PLAN filtra oceny i klucza obcego: bez naszych indeksów i z nimi."""
+    sql, params = repo.search_query(min_rating=MIN_RATING)
+    foreign_key_sql = "SELECT * FROM media_items WHERE watchlist_id = ?;"
+    without = make_repository([])
+    without._conn.execute("DROP INDEX idx_media_items_rating;")
+    without._conn.execute("DROP INDEX idx_media_items_watchlist;")
+    print("Filtr oceny  PRZED:", explain_plan(without._conn, sql, params)[0])
+    print("Filtr oceny  PO:   ", explain_plan(repo._conn, sql, params)[0])
+    print("Klucz obcy   PRZED:", explain_plan(without._conn, foreign_key_sql, (1,))[0])
+    print("Klucz obcy   PO:   ", explain_plan(repo._conn, foreign_key_sql, (1,))[0])
+    without._conn.close()
+
 #jo
 def compare(name: str, slow, fast, *args) -> dict:
     """Najpierw równoważność wyników, dopiero potem pomiar czasu."""
@@ -124,18 +188,26 @@ def print_table(results: list[dict]) -> None:
     for row in results:
         print(f"{row['name']:<34} {row['before_ms']:>11.2f} {row['after_ms']:>9.2f} {row['speedup']:>8.1f}x")
 
-#jo
+#jo (edit:mm)
 def main():
     rows, queries = make_movies(), make_queries()
+    repo = make_repository(rows)
     print(f"Dane: {len(rows)} filmów, {len(queries)} zapytań o tagi (ziarno {SEED})")
     print("\n=== cProfile PRZED: budowanie kolekcji ===")
     print(profile_call(build_catalog_slow, rows))
     print("\n=== cProfile PO: budowanie kolekcji ===")
     print(profile_call(build_catalog_fast, rows))
+    print("\n=== cProfile: raport N+1 (zwróć uwagę na ncalls metody execute) ===")
+    print(profile_call(report_n_plus_1, repo))
+    print("\n=== EXPLAIN QUERY PLAN ===")
+    print_plans(repo)
     results = [
         compare("Budowanie kolekcji (add/find)", build_catalog_slow, build_catalog_fast, rows),
         compare("Szukanie po tagach", search_tags_slow, search_tags_fast, rows, queries),
+        compare("SQLite: filtr po ocenie", rating_search_slow, rating_search_fast, repo),
+        compare("SQLite: raport list (N+1 -> JOIN)", report_n_plus_1, report_single_join, repo),
     ]
+    repo._conn.close()
     print("\n=== Czasy (mediana z 5 pomiarów, wyniki przed i po są identyczne) ===")
     print_table(results)
 
