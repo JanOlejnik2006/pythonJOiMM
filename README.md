@@ -27,6 +27,7 @@ Pomiary wydajności (przed i po optymalizacji): `python benchmark.py`
 - indeksy SQLite na watchlist_id i rating, filtr oceny korzysta z indeksu
 - testy równoważności wersji przed i po, benchmark odpalany też na GitHub Actions
 - test przepełnienia kolejki potoku: 201. ocena rzuca queue.Full
+- opcja „14. Sprawdź przepełnienie kolejki”: program sam sprawdza, czy pełna kolejka zgłasza błąd
 
 ### 6.0.1 (2026-12-22)
 - większa kolejka potoku: limit 200 zamiast 20

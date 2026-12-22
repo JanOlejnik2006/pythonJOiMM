@@ -292,7 +292,7 @@ W żadnym teście program się nie wywalił i nie pokazał `Traceback`.
 ## 5. Podział pracy (Zadanie 2)
 * **Mateusz Mazur:** podpięcie watchlisty pod `storage.py` w `main.py` i `services.py`, średnia ocena w watchliście, opcja „0. Anuluj” przy wyborze filmu do dodania lub usunięcia, podpowiedź „Czy chodziło o…?” przy literówce w wyszukiwarce, kopie zapasowe z rotacją, uzupełnianie brakujących pól filmów, komunikat o braku internetu, data premiery filmów, sprawozdanie do Zadania 2, status online/offline w menu, tryb offline (filmy z bazy albo z kopii JSON, blokada dodawania offline), sprawozdanie o trybie offline, ponowne łączenie online w menu, drobne poprawki – 16 commitów.
 * **Jan Olejnik:** moduł `storage.py` (zapis i odczyt CSV, obsługa braku i uszkodzenia pliku), przeniesienie filtra i sortowania do `data.py`, komunikat przy braku połączenia z bazą, źródła w sprawozdaniu, lepsza wyszukiwarka (bez polskich znaków i wielkości liter, kilka słów w dowolnej kolejności, szukanie też po gatunku i platformie), zapis atomowy watchlisty, kwarantanna uszkodzonego pliku i odtwarzanie z kopii, czas w pliku watchlisty w formacie godzina:minuta, poprawka komunikatu przy braku internetu, sprawdzanie internetu pingiem, zapis atomowy kopii filmów do JSON z kopiami zapasowymi, odczyt kopii JSON z kwarantanną i odtworzeniem z .bak, priorytet wyników zaczynających się od szukanej frazy, data aktualizacji lokalnego zapisu w menu, usunięcie zbędnych źródeł, kolejkowanie dodawania filmów offline, poprawka zajętych ID przy wysyłaniu kolejki – 17 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 76 commitów (razem z Zadaniem 3, 4, 5 i 6).
+* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 78 commitów (razem z Zadaniem 3, 4, 5 i 6).
 
 ---
 ---
@@ -526,7 +526,7 @@ Stare testy dalej przechodzą: `test_models.py` 7/7, `test_manager.py` 7/7.
 ## 6. Podział pracy (Zadanie 4)
 * **Mateusz Mazur:** repozytorium watchlisty z transakcyjnym zapisem i odczytem, dodawanie, usuwanie i ocena pozycji w repozytorium, autotesty `test_database.py`, test więzów `CHECK` i duplikatów, usunięcie starego zapisu watchlisty do JSON, sprawozdanie do Zadania 4, raporty list i platform (`LEFT JOIN`, `GROUP BY`, `HAVING`, `COALESCE`), opcja „Raport list i platform” w watchliście, autotesty raportów, sprawozdanie i README do części 2, drobne poprawki formatowania – 11 commitów.
 * **Jan Olejnik:** połączenie z SQLite i schemat tabel `watchlists` oraz `media_items`, zamiana obiektu na wiersz tabeli i z powrotem (czas filmu większy od zera), migracja watchlisty z JSON do SQLite, watchlista w menu zapisywana w bazie przez repozytorium, historia wersji 4.0.0 w README, druga wyszukiwarka w głównym menu („10. Wyciągnięcie filmu z bazy”: tytuł, czas i gatunek), wyszukiwanie w bazie z białą listą sortowania, opcja „Szukaj w bazie” w watchliście, transakcja przenoszenia tytułu między listami z `ROLLBACK`, autotesty SQL injection i `ROLLBACK` – 10 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 76 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 78 commitów.
 
 ## 7. Bezpieczny SQL, JOIN i transakcje (Laboratorium 4.2)
 
@@ -652,7 +652,7 @@ Wynik: 5/5 testów zaliczonych.
 ## 5. Podział pracy (Zadanie 5)
 * **Mateusz Mazur:** autotesty wątku w `test_worker.py`, test odświeżania listy i limitu kolejki, opcja „Status synchronizacji w tle” w menu, sprawozdanie i README do Zadania 5, konsument `RatingUpdater` odporny na błędne aktualizacje, potok `RatingPipeline` z dwoma producentami i zamykaniem od źródła do ujścia, autotesty potoku (bilans, błędny element, wygaszenie wątków), sprawozdanie i README do części 2, numer błędu i liczba błędów w komunikacie konsumenta (hotfix 5.1.3) – 9 commitów.
 * **Jan Olejnik:** klasa `CatalogSyncWorker` ze stanem pod `Lock` i kolejką powiadomień, wątek w tle z `Event` (start, stop i natychmiastowe zatrzymanie), synchronizacja w tle w programie i powiadomienia przed menu, odświeżanie listy tytułów wątku po zmianie watchlisty, autotesty na GitHub Actions (Linux, Windows, macOS), producenci oddający aktualizacje do wspólnej kolejki, wątek zapisujący paczkami do SQLite, potok ocen w programie z bilansem w menu, autotesty wątku zapisującego i producentów, osobny status testów dla `main` i `develop` w README, oceny widzów z potoku wysyłane na serwer i widoczne w kolekcji (hotfix 5.1.1), liczba elementów w kolejce przy każdym dodaniu (hotfix 5.1.2 i 5.1.4) – 13 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 76 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 78 commitów.
 
 ## 6. Potok producent–konsument i SQLite w wątkach (Laboratorium 5.2)
 
@@ -797,7 +797,7 @@ python -m pytest -v
 ## 7. Podział pracy (Zadanie 6)
 * **Mateusz Mazur:** migracja testów wątku i potoku do `tests/` (fikstury `worker` i `pipeline`, `MagicMock` serwera), testy CineStream z bazą w `tmp_path` i `monkeypatch` losowania, testy zasypywania potoku (zapchana kolejka i `queue.Full`), sprawozdanie i README do Zadania 6 – 4 commity.
 * **Jan Olejnik:** `pytest.ini`, `conftest.py` i migracja testów modeli, menedżera i bazy, GitHub Actions z pytest, średnia ważona ocen z testami `parametrize` i `raises`, opcja zasypania potoku z ustawianym czasem pracy konsumenta, większa kolejka potoku (limit 200 zamiast 20), wydanie 6.0.1 – 5 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 76 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 78 commitów.
 
 # Zadanie 6, część 2 – Profilowanie i optymalizacja (Laboratorium 6.2)
 
@@ -865,15 +865,22 @@ Klucz obcy   PO:    SEARCH media_items USING INDEX idx_media_items_watchlist (wa
 ## 7. Zapytania N+1
 Raport list liczony w pętli wysyła 501 zapytań (1 o listy i 500 o ich pozycje), co widać w `ncalls` metody `execute`. Nasz `watchlist_report()` robi to samo jednym `LEFT JOIN` z `GROUP BY`. Czas różni się niewiele, bo SQLite działa w tym samym procesie i nie ma opóźnienia sieci. Przy bazie na serwerze każde zapytanie to osobna podróż przez sieć. Test `test_raport_wysyla_jedno_zapytanie` pilnuje, żeby raport dalej był jednym zapytaniem.
 
-## 8. Wynik testów
+## 8. Przepełnienie kolejki potoku
+Opcja „14. Sprawdź przepełnienie kolejki” (`check_overflow()` w `pipeline.py`) zapycha osobną kolejkę z takim samym limitem jak w potoku i sprawdza, czy następny element kończy się błędem `queue.Full`. Prawdziwe oceny i serwer nie są przy tym ruszane.
+```text
+W kolejce zmieściło się elementów: 200
+Element nr 201: wystąpił błąd queue.Full – limit kolejki działa.
+```
+
+## 9. Wynik testów
 ```text
 python -m pytest -v
 ...
-123 passed
+127 passed
 ```
-To 71 testów z części 1 i 52 nowe, w tym testy równoważności wersji przed i po oraz test przepełnienia kolejki potoku (`pytest.raises(queue.Full)`). `python benchmark.py` odpala się też na GitHub Actions na trzech systemach.
+To 71 testów z części 1 i 56 nowych, w tym testy równoważności wersji przed i po oraz test przepełnienia kolejki potoku (`pytest.raises(queue.Full)`). `python benchmark.py` odpala się też na GitHub Actions na trzech systemach.
 
-## 9. Podział pracy (Zadanie 6, część 2)
-* **Mateusz Mazur:** indeksy SQLite i `explain_plan`, filtr oceny korzystający z indeksu z testem równoważności, część SQLite w `benchmark.py` (plany zapytań, N+1 kontra `JOIN`), opcja „13. Szukaj po tagach”, sprawozdanie i README do części 2 – 5 commitów.
+## 10. Podział pracy (Zadanie 6, część 2)
+* **Mateusz Mazur:** indeksy SQLite i `explain_plan`, filtr oceny korzystający z indeksu z testem równoważności, część SQLite w `benchmark.py` (plany zapytań, N+1 kontra `JOIN`), opcja „13. Szukaj po tagach”, opcja „14. Sprawdź przepełnienie kolejki” z testami, sprawozdanie i README do części 2 – 7 commitów.
 * **Jan Olejnik:** indeks odwrócony `TagIndex` z testami, słownik ID w menedżerze kolekcji, `benchmark.py` z danymi syntetycznymi, pomiarem czasu, `cProfile` i testami równoważności, test przepełnienia kolejki potoku – 4 commity.
-* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 76 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 83 commitów, Mateusz Mazur 78 commitów.
