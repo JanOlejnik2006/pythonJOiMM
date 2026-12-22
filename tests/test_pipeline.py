@@ -115,6 +115,21 @@ def test_pelna_kolejka_odrzuca():
     assert not full.submit({"platform": "test", "title": "Incepcja", "rating": 7.0}), "Pełna kolejka – queue.Full po 0.5 s"
     assert full.stats()["odrzucono"] == 1
 
+#jo
+def test_przepelnienie_kolejki_rzuca_queue_full():
+    """Potoku nie uruchamiamy, więc nikt nie zabiera z kolejki: 200 ocen się mieści, 201. rzuca wyjątek."""
+    full = RatingPipeline(":memory:", TITLES)
+    update = {"platform": "test", "title": "Incepcja", "rating": 7.0}
+    for _ in range(200):
+        full._updates.put_nowait(update)
+    assert full.queue_size() == 200
+    with pytest.raises(queue.Full):
+        full._updates.put_nowait(update)
+    assert full.queue_size() == 200, "Odrzucona ocena nie może trafić do kolejki"
+    full._updates.get_nowait()
+    full._updates.put_nowait(update)
+    assert full.queue_size() == 200, "Po zwolnieniu miejsca kolejka znowu przyjmuje"
+
 #jo (edit:mm)
 def test_wysylka_na_serwer_po_kazdej_paczce(tmp_path):
     server = MagicMock(side_effect=len)
