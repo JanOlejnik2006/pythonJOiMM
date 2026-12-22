@@ -186,3 +186,15 @@ def test_bardzo_wolny_konsument_powoduje_queue_full(tmp_path):
     assert stats["wyprodukowano"] == stats["przetworzono"] + stats["bledy"]
     assert stats["zapisano"] == stats["przetworzono"]
     assert any("kolejka potoku pełna" in alert for alert in slow.drain_alerts())
+
+#mm
+@pytest.mark.parametrize("limit", [1, 5, 200])
+def test_sprawdzenie_przepelnienia_wykrywa_blad(limit):
+    checked = RatingPipeline(":memory:", TITLES, queue_size=limit)
+    assert checked.check_overflow() == (limit, True)
+    assert checked.queue_size() == 0, "Sprawdzenie nie może nic dołożyć do prawdziwej kolejki"
+
+#mm
+def test_sprawdzenie_przepelnienia_bez_limitu():
+    """queue_size=0 to kolejka bez limitu – queue.Full nie wystąpi i sprawdzenie musi to pokazać."""
+    assert RatingPipeline(":memory:", TITLES, queue_size=0).check_overflow() == (1, False)

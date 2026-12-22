@@ -278,6 +278,20 @@ class RatingPipeline:
     def flooding(self) -> bool:
         return self._flood_thread is not None and self._flood_thread.is_alive()
 
+    #mm
+    def check_overflow(self) -> tuple[int, bool]:
+        """Sprawdza, czy przepełnienie kolejki naprawdę kończy się błędem queue.Full.
+        Zapychamy osobną kolejkę z takim samym limitem, więc prawdziwe oceny i serwer są bezpieczne.
+        Zwraca: ile elementów się zmieściło i czy błąd wystąpił."""
+        limit = self._updates.maxsize
+        test_queue: queue.Queue = queue.Queue(maxsize=limit)
+        for number in range(limit + 1):
+            try:
+                test_queue.put_nowait(number)
+            except queue.Full:
+                return test_queue.qsize(), True
+        return test_queue.qsize(), False
+
     #jo
     def queue_size(self) -> int:
         return self._updates.qsize()

@@ -167,6 +167,7 @@ def print_menu():
     print("11. Status potoku ocen")
     print("12. Zasyp potok ocenami (test obciążenia)")
     print("13. Szukaj po tagach")
+    print("14. Sprawdź przepełnienie kolejki")
     print("-" * 40)
 
 #mm (edit:jo)
@@ -588,6 +589,16 @@ def flood_pipeline():
     else:
         print("Błąd: Poprzednie zasypywanie jeszcze trwa – sprawdź opcję 11.")
 
+#mm
+def show_overflow_check():
+    """Upewniamy się, że przepełniona kolejka zgłasza błąd, a nie gubi ocen po cichu."""
+    accepted, error_raised = PIPELINE.check_overflow()
+    print(f"\nW kolejce zmieściło się elementów: {accepted}")
+    if error_raised:
+        print(f"Element nr {accepted + 1}: wystąpił błąd queue.Full – limit kolejki działa.")
+    else:
+        print("Błąd: Kolejka nie zgłosiła queue.Full – limit nie działa!")
+
 #mm (edit:jo)
 def handle_menu_choice(choice: str) -> bool:
     match choice.strip():
@@ -615,11 +626,13 @@ def handle_menu_choice(choice: str) -> bool:
             flood_pipeline()
         case "13":
             search_by_tags()
+        case "14":
+            show_overflow_check()
         case "9" | "q" | "exit":
             print("Zamykanie programu. Do widzenia!")
             return False
         case _:
-            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 13.")
+            print("Błąd: Nieznana opcja. Wybierz wartość od 1 do 14.")
     return True
 
 #mm (edit:jo)
@@ -655,7 +668,7 @@ def main():
         while running:
             print_sync_alerts()
             print_menu()
-            user_choice = input("Wybierz opcję [1-13]: ")
+            user_choice = input("Wybierz opcję [1-14]: ")
             try:
                 running = handle_menu_choice(user_choice)
             except PyMongoError:
