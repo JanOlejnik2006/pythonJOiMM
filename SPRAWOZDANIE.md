@@ -292,7 +292,7 @@ W żadnym teście program się nie wywalił i nie pokazał `Traceback`.
 ## 5. Podział pracy (Zadanie 2)
 * **Mateusz Mazur:** podpięcie watchlisty pod `storage.py` w `main.py` i `services.py`, średnia ocena w watchliście, opcja „0. Anuluj” przy wyborze filmu do dodania lub usunięcia, podpowiedź „Czy chodziło o…?” przy literówce w wyszukiwarce, kopie zapasowe z rotacją, uzupełnianie brakujących pól filmów, komunikat o braku internetu, data premiery filmów, sprawozdanie do Zadania 2, status online/offline w menu, tryb offline (filmy z bazy albo z kopii JSON, blokada dodawania offline), sprawozdanie o trybie offline, ponowne łączenie online w menu, drobne poprawki – 16 commitów.
 * **Jan Olejnik:** moduł `storage.py` (zapis i odczyt CSV, obsługa braku i uszkodzenia pliku), przeniesienie filtra i sortowania do `data.py`, komunikat przy braku połączenia z bazą, źródła w sprawozdaniu, lepsza wyszukiwarka (bez polskich znaków i wielkości liter, kilka słów w dowolnej kolejności, szukanie też po gatunku i platformie), zapis atomowy watchlisty, kwarantanna uszkodzonego pliku i odtwarzanie z kopii, czas w pliku watchlisty w formacie godzina:minuta, poprawka komunikatu przy braku internetu, sprawdzanie internetu pingiem, zapis atomowy kopii filmów do JSON z kopiami zapasowymi, odczyt kopii JSON z kwarantanną i odtworzeniem z .bak, priorytet wyników zaczynających się od szukanej frazy, data aktualizacji lokalnego zapisu w menu, usunięcie zbędnych źródeł, kolejkowanie dodawania filmów offline, poprawka zajętych ID przy wysyłaniu kolejki – 17 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów (razem z Zadaniem 3, 4, 5 i 6).
+* **Łącznie w repozytorium:** Jan Olejnik 82 commitów, Mateusz Mazur 76 commitów (razem z Zadaniem 3, 4, 5 i 6).
 
 ---
 ---
@@ -526,7 +526,7 @@ Stare testy dalej przechodzą: `test_models.py` 7/7, `test_manager.py` 7/7.
 ## 6. Podział pracy (Zadanie 4)
 * **Mateusz Mazur:** repozytorium watchlisty z transakcyjnym zapisem i odczytem, dodawanie, usuwanie i ocena pozycji w repozytorium, autotesty `test_database.py`, test więzów `CHECK` i duplikatów, usunięcie starego zapisu watchlisty do JSON, sprawozdanie do Zadania 4, raporty list i platform (`LEFT JOIN`, `GROUP BY`, `HAVING`, `COALESCE`), opcja „Raport list i platform” w watchliście, autotesty raportów, sprawozdanie i README do części 2, drobne poprawki formatowania – 11 commitów.
 * **Jan Olejnik:** połączenie z SQLite i schemat tabel `watchlists` oraz `media_items`, zamiana obiektu na wiersz tabeli i z powrotem (czas filmu większy od zera), migracja watchlisty z JSON do SQLite, watchlista w menu zapisywana w bazie przez repozytorium, historia wersji 4.0.0 w README, druga wyszukiwarka w głównym menu („10. Wyciągnięcie filmu z bazy”: tytuł, czas i gatunek), wyszukiwanie w bazie z białą listą sortowania, opcja „Szukaj w bazie” w watchliście, transakcja przenoszenia tytułu między listami z `ROLLBACK`, autotesty SQL injection i `ROLLBACK` – 10 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 82 commitów, Mateusz Mazur 76 commitów.
 
 ## 7. Bezpieczny SQL, JOIN i transakcje (Laboratorium 4.2)
 
@@ -652,7 +652,7 @@ Wynik: 5/5 testów zaliczonych.
 ## 5. Podział pracy (Zadanie 5)
 * **Mateusz Mazur:** autotesty wątku w `test_worker.py`, test odświeżania listy i limitu kolejki, opcja „Status synchronizacji w tle” w menu, sprawozdanie i README do Zadania 5, konsument `RatingUpdater` odporny na błędne aktualizacje, potok `RatingPipeline` z dwoma producentami i zamykaniem od źródła do ujścia, autotesty potoku (bilans, błędny element, wygaszenie wątków), sprawozdanie i README do części 2, numer błędu i liczba błędów w komunikacie konsumenta (hotfix 5.1.3) – 9 commitów.
 * **Jan Olejnik:** klasa `CatalogSyncWorker` ze stanem pod `Lock` i kolejką powiadomień, wątek w tle z `Event` (start, stop i natychmiastowe zatrzymanie), synchronizacja w tle w programie i powiadomienia przed menu, odświeżanie listy tytułów wątku po zmianie watchlisty, autotesty na GitHub Actions (Linux, Windows, macOS), producenci oddający aktualizacje do wspólnej kolejki, wątek zapisujący paczkami do SQLite, potok ocen w programie z bilansem w menu, autotesty wątku zapisującego i producentów, osobny status testów dla `main` i `develop` w README, oceny widzów z potoku wysyłane na serwer i widoczne w kolekcji (hotfix 5.1.1), liczba elementów w kolejce przy każdym dodaniu (hotfix 5.1.2 i 5.1.4) – 13 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 82 commitów, Mateusz Mazur 76 commitów.
 
 ## 6. Potok producent–konsument i SQLite w wątkach (Laboratorium 5.2)
 
@@ -797,4 +797,83 @@ python -m pytest -v
 ## 7. Podział pracy (Zadanie 6)
 * **Mateusz Mazur:** migracja testów wątku i potoku do `tests/` (fikstury `worker` i `pipeline`, `MagicMock` serwera), testy CineStream z bazą w `tmp_path` i `monkeypatch` losowania, testy zasypywania potoku (zapchana kolejka i `queue.Full`), sprawozdanie i README do Zadania 6 – 4 commity.
 * **Jan Olejnik:** `pytest.ini`, `conftest.py` i migracja testów modeli, menedżera i bazy, GitHub Actions z pytest, średnia ważona ocen z testami `parametrize` i `raises`, opcja zasypania potoku z ustawianym czasem pracy konsumenta, większa kolejka potoku (limit 200 zamiast 20), wydanie 6.0.1 – 5 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 82 commitów, Mateusz Mazur 76 commitów.
+
+# Zadanie 6, część 2 – Profilowanie i optymalizacja (Laboratorium 6.2)
+
+## 1. Cel
+Zmierzyć, co w programie jest naprawdę wolne, przyspieszyć to i udowodnić testami, że wyniki się nie zmieniły. Wszystkie pomiary robi skrypt `python benchmark.py`.
+
+## 2. Jak mierzymy
+* **Dane:** 5000 filmów i 200 zapytań o tagi z `random.Random(42)`, więc przy każdym uruchomieniu są takie same.
+* **Czas:** mediana z 5 pomiarów `time.perf_counter()`, bez `print` w mierzonym kodzie.
+* **Równoważność:** `compare()` najpierw sprawdza `assert`, że wersja przed i po daje ten sam wynik, a dopiero potem mierzy czas.
+
+## 3. Wąskie gardło znalezione przez cProfile
+Przed optymalizacją (budowanie kolekcji z 5000 filmów):
+```text
+         12806400 function calls in 0.878 seconds
+   Ordered by: internal time
+   List reduced from 45 to 4 due to restriction <4>
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     5000    0.510    0.000    0.830    0.000 benchmark.py:79(find)
+ 12512500    0.321    0.000    0.321    0.000 models.py:33(title_id)
+     5000    0.011    0.000    0.020    0.000 _strptime.py:516(_strptime)
+     5000    0.005    0.000    0.036    0.000 models.py:214(from_dict)
+```
+`add()` przy każdym filmie wołało `find()`, a `find()` przeglądało całą listę. Widać to po `ncalls`: 5000 dodanych filmów to ponad 12,5 miliona odczytów `title_id`, czyli O(n²).
+
+Po optymalizacji `find()` nie ma już w czołówce:
+```text
+         313901 function calls in 0.045 seconds
+   Ordered by: internal time
+   List reduced from 46 to 4 due to restriction <4>
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     5000    0.010    0.000    0.019    0.000 _strptime.py:516(_strptime)
+     5000    0.005    0.000    0.035    0.000 models.py:214(from_dict)
+    63474    0.003    0.000    0.003    0.000 {method 'get' of 'dict' objects}
+    36948    0.002    0.000    0.002    0.000 {built-in method builtins.isinstance}
+```
+
+## 4. Co zmieniliśmy
+* **Słownik ID w menedżerze** (`manager.py`): `find()` bierze pozycję ze słownika `_by_id`, zamiast przeglądać listę. Budowanie kolekcji to teraz O(n).
+* **Indeks odwrócony** (`tag_index.py`): `TagIndex` raz buduje `dict[str, set]` (tag → pozycje, które go mają), a szukanie po kilku tagach to część wspólna zbiorów. W programie jest to opcja „13. Szukaj po tagach” (gatunek, platforma, film/serial).
+* **Indeksy SQLite** (`database.py`): `idx_media_items_watchlist` na `watchlist_id` i `idx_media_items_rating` na `rating`.
+* **Zapytanie z filtrem oceny:** warunek `(:min_rating IS NULL OR rating >= :min_rating)` nie pozwalał użyć indeksu. Teraz `search_query()` dokłada tylko te warunki, które podał użytkownik. Wartości dalej idą przez parametry, a kolumna sortowania z białej listy.
+
+## 5. Tabela czasów
+| Co mierzymy | Przed [ms] | Po [ms] | Przyspieszenie |
+|---|---:|---:|---:|
+| Budowanie kolekcji (add/find) | 170.26 | 11.66 | 14.6x |
+| Szukanie po tagach | 113.49 | 8.16 | 13.9x |
+| SQLite: filtr po ocenie | 0.29 | 0.12 | 2.4x |
+| SQLite: raport list (N+1 -> JOIN) | 1.06 | 0.84 | 1.3x |
+
+Czasy zależą od komputera (te są z MacBooka Jana), dlatego przy każdym uruchomieniu trochę się różnią.
+
+## 6. Plan zapytań (EXPLAIN QUERY PLAN)
+```text
+Filtr oceny  PRZED: SCAN media_items
+Filtr oceny  PO:    SEARCH media_items USING INDEX idx_media_items_rating (rating>?)
+Klucz obcy   PRZED: SEARCH media_items USING INDEX sqlite_autoindex_media_items_1 (watchlist_id=?)
+Klucz obcy   PO:    SEARCH media_items USING INDEX idx_media_items_watchlist (watchlist_id=?)
+```
+* **Ocena:** bez indeksu SQLite czyta całą tabelę (`SCAN`), z indeksem przechodzi od razu do pasujących wierszy (`SEARCH ... USING INDEX`).
+* **Klucz obcy:** tutaj `SEARCH` był już wcześniej, bo więz `UNIQUE (watchlist_id, media_id)` sam zakłada indeks zaczynający się od `watchlist_id`. Nasz osobny indeks jest mniejszy i SQLite go wybiera, ale nie było tu przejścia ze `SCAN`.
+* **Koszt:** każdy indeks trzeba aktualizować przy zapisie, więc zakładamy tylko te dwa.
+
+## 7. Zapytania N+1
+Raport list liczony w pętli wysyła 501 zapytań (1 o listy i 500 o ich pozycje), co widać w `ncalls` metody `execute`. Nasz `watchlist_report()` robi to samo jednym `LEFT JOIN` z `GROUP BY`. Czas różni się niewiele, bo SQLite działa w tym samym procesie i nie ma opóźnienia sieci. Przy bazie na serwerze każde zapytanie to osobna podróż przez sieć. Test `test_raport_wysyla_jedno_zapytanie` pilnuje, żeby raport dalej był jednym zapytaniem.
+
+## 8. Wynik testów
+```text
+python -m pytest -v
+...
+122 passed
+```
+To 71 testów z części 1 i 51 nowych, w tym testy równoważności wersji przed i po. `python benchmark.py` odpala się też na GitHub Actions na trzech systemach.
+
+## 9. Podział pracy (Zadanie 6, część 2)
+* **Mateusz Mazur:** indeksy SQLite i `explain_plan`, filtr oceny korzystający z indeksu z testem równoważności, część SQLite w `benchmark.py` (plany zapytań, N+1 kontra `JOIN`), opcja „13. Szukaj po tagach”, sprawozdanie i README do części 2 – 5 commitów.
+* **Jan Olejnik:** indeks odwrócony `TagIndex` z testami, słownik ID w menedżerze kolekcji, `benchmark.py` z danymi syntetycznymi, pomiarem czasu, `cProfile` i testami równoważności – 3 commity.
+* **Łącznie w repozytorium:** Jan Olejnik 82 commitów, Mateusz Mazur 76 commitów.
