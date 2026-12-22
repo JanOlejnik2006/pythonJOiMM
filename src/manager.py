@@ -1,12 +1,13 @@
 #mm
 from models import MediaTitle, media_from_dict
 
-#mm
+#mm (edit:jo)
 class MediaCatalogManager:
     """Menedżer kolekcji: wszystkie operacje na filmach i serialach w jednym miejscu."""
 
     def __init__(self, items: list[MediaTitle] | None = None) -> None:
         self._catalog: list[MediaTitle] = []
+        self._by_id: dict[int, MediaTitle] = {}
         for item in items if items is not None else []:
             self.add(item)
 
@@ -25,12 +26,11 @@ class MediaCatalogManager:
         if self.find(media.title_id) is not None:
             raise ValueError(f"Pozycja o ID {media.title_id} już jest w kolekcji.")
         self._catalog.append(media)
+        self._by_id[media.title_id] = media
 
     def find(self, title_id: int) -> MediaTitle | None:
-        for media in self._catalog:
-            if media.title_id == title_id:
-                return media
-        return None
+        """Słownik ID -> pozycja: szukanie O(1) zamiast przeglądania całej listy przy każdym add()."""
+        return self._by_id.get(title_id)
 
     def next_id(self) -> int:
         return max((media.title_id for media in self._catalog), default=0) + 1

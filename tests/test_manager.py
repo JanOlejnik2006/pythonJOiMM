@@ -78,3 +78,14 @@ def test_repr_i_str_w_podklasach():
     assert str(movie).endswith("| reż. Christopher Nolan")
     assert "5 sez. x 12 odc." in str(series)
     assert str(series).endswith("47 dni po 60 min")
+
+#jo
+def test_find_przez_slownik(catalog):
+    assert catalog.find(2) is catalog.items[1]
+    assert catalog.find(999) is None
+    catalog.add(Movie(50, "Shrek", "Animacja", "Netflix", 90))
+    assert catalog.find(50).title == "Shrek"
+    assert catalog.next_id() == 51
+    with pytest.raises(ValueError):
+        catalog.add(Movie(50, "Duplikat", "Animacja", "Netflix", 90))
+    assert len(catalog) == 4, "Odrzucony duplikat nie może trafić do kolekcji"
