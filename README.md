@@ -18,6 +18,10 @@ Testy (pytest, katalog `tests/`): najpierw raz `pip install pytest`, potem `pyth
 
 ## Historia wersji
 
+### 6.0.1 (2026-12-22)
+- większa kolejka potoku: limit 200 zamiast 20
+- poprawiona łączna liczba commitów w sprawozdaniu
+
 ### 6.0.0 (2026-12-15)
 - testy przeniesione do katalogu tests/ i przepisane na pytest (conftest.py, fikstury z tmp_path i yield, parametrize, pytest.raises, pytest.approx)
 - średnia ważona ocen (czasem seansu) w watchliście, z testami parametryzowanymi

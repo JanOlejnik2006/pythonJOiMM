@@ -292,7 +292,7 @@ W żadnym teście program się nie wywalił i nie pokazał `Traceback`.
 ## 5. Podział pracy (Zadanie 2)
 * **Mateusz Mazur:** podpięcie watchlisty pod `storage.py` w `main.py` i `services.py`, średnia ocena w watchliście, opcja „0. Anuluj” przy wyborze filmu do dodania lub usunięcia, podpowiedź „Czy chodziło o…?” przy literówce w wyszukiwarce, kopie zapasowe z rotacją, uzupełnianie brakujących pól filmów, komunikat o braku internetu, data premiery filmów, sprawozdanie do Zadania 2, status online/offline w menu, tryb offline (filmy z bazy albo z kopii JSON, blokada dodawania offline), sprawozdanie o trybie offline, ponowne łączenie online w menu, drobne poprawki – 16 commitów.
 * **Jan Olejnik:** moduł `storage.py` (zapis i odczyt CSV, obsługa braku i uszkodzenia pliku), przeniesienie filtra i sortowania do `data.py`, komunikat przy braku połączenia z bazą, źródła w sprawozdaniu, lepsza wyszukiwarka (bez polskich znaków i wielkości liter, kilka słów w dowolnej kolejności, szukanie też po gatunku i platformie), zapis atomowy watchlisty, kwarantanna uszkodzonego pliku i odtwarzanie z kopii, czas w pliku watchlisty w formacie godzina:minuta, poprawka komunikatu przy braku internetu, sprawdzanie internetu pingiem, zapis atomowy kopii filmów do JSON z kopiami zapasowymi, odczyt kopii JSON z kwarantanną i odtworzeniem z .bak, priorytet wyników zaczynających się od szukanej frazy, data aktualizacji lokalnego zapisu w menu, usunięcie zbędnych źródeł, kolejkowanie dodawania filmów offline, poprawka zajętych ID przy wysyłaniu kolejki – 17 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 78 commitów, Mateusz Mazur 71 commitów (razem z Zadaniem 3, 4, 5 i 6).
+* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów (razem z Zadaniem 3, 4, 5 i 6).
 
 ---
 ---
@@ -526,7 +526,7 @@ Stare testy dalej przechodzą: `test_models.py` 7/7, `test_manager.py` 7/7.
 ## 6. Podział pracy (Zadanie 4)
 * **Mateusz Mazur:** repozytorium watchlisty z transakcyjnym zapisem i odczytem, dodawanie, usuwanie i ocena pozycji w repozytorium, autotesty `test_database.py`, test więzów `CHECK` i duplikatów, usunięcie starego zapisu watchlisty do JSON, sprawozdanie do Zadania 4, raporty list i platform (`LEFT JOIN`, `GROUP BY`, `HAVING`, `COALESCE`), opcja „Raport list i platform” w watchliście, autotesty raportów, sprawozdanie i README do części 2, drobne poprawki formatowania – 11 commitów.
 * **Jan Olejnik:** połączenie z SQLite i schemat tabel `watchlists` oraz `media_items`, zamiana obiektu na wiersz tabeli i z powrotem (czas filmu większy od zera), migracja watchlisty z JSON do SQLite, watchlista w menu zapisywana w bazie przez repozytorium, historia wersji 4.0.0 w README, druga wyszukiwarka w głównym menu („10. Wyciągnięcie filmu z bazy”: tytuł, czas i gatunek), wyszukiwanie w bazie z białą listą sortowania, opcja „Szukaj w bazie” w watchliście, transakcja przenoszenia tytułu między listami z `ROLLBACK`, autotesty SQL injection i `ROLLBACK` – 10 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 61 commitów, Mateusz Mazur 58 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów.
 
 ## 7. Bezpieczny SQL, JOIN i transakcje (Laboratorium 4.2)
 
@@ -652,7 +652,7 @@ Wynik: 5/5 testów zaliczonych.
 ## 5. Podział pracy (Zadanie 5)
 * **Mateusz Mazur:** autotesty wątku w `test_worker.py`, test odświeżania listy i limitu kolejki, opcja „Status synchronizacji w tle” w menu, sprawozdanie i README do Zadania 5, konsument `RatingUpdater` odporny na błędne aktualizacje, potok `RatingPipeline` z dwoma producentami i zamykaniem od źródła do ujścia, autotesty potoku (bilans, błędny element, wygaszenie wątków), sprawozdanie i README do części 2, numer błędu i liczba błędów w komunikacie konsumenta (hotfix 5.1.3) – 9 commitów.
 * **Jan Olejnik:** klasa `CatalogSyncWorker` ze stanem pod `Lock` i kolejką powiadomień, wątek w tle z `Event` (start, stop i natychmiastowe zatrzymanie), synchronizacja w tle w programie i powiadomienia przed menu, odświeżanie listy tytułów wątku po zmianie watchlisty, autotesty na GitHub Actions (Linux, Windows, macOS), producenci oddający aktualizacje do wspólnej kolejki, wątek zapisujący paczkami do SQLite, potok ocen w programie z bilansem w menu, autotesty wątku zapisującego i producentów, osobny status testów dla `main` i `develop` w README, oceny widzów z potoku wysyłane na serwer i widoczne w kolekcji (hotfix 5.1.1), liczba elementów w kolejce przy każdym dodaniu (hotfix 5.1.2 i 5.1.4) – 13 commitów.
-* **Łącznie w repozytorium:** Jan Olejnik 78 commitów, Mateusz Mazur 71 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów.
 
 ## 6. Potok producent–konsument i SQLite w wątkach (Laboratorium 5.2)
 
@@ -796,5 +796,5 @@ python -m pytest -v
 
 ## 7. Podział pracy (Zadanie 6)
 * **Mateusz Mazur:** migracja testów wątku i potoku do `tests/` (fikstury `worker` i `pipeline`, `MagicMock` serwera), testy CineStream z bazą w `tmp_path` i `monkeypatch` losowania, testy zasypywania potoku (zapchana kolejka i `queue.Full`), sprawozdanie i README do Zadania 6 – 4 commity.
-* **Jan Olejnik:** `pytest.ini`, `conftest.py` i migracja testów modeli, menedżera i bazy, GitHub Actions z pytest, średnia ważona ocen z testami `parametrize` i `raises`, opcja zasypania potoku z ustawianym czasem pracy konsumenta, większa kolejka potoku (limit 200 zamiast 20) – 4 commity.
-* **Łącznie w repozytorium:** Jan Olejnik 78 commitów, Mateusz Mazur 71 commitów.
+* **Jan Olejnik:** `pytest.ini`, `conftest.py` i migracja testów modeli, menedżera i bazy, GitHub Actions z pytest, średnia ważona ocen z testami `parametrize` i `raises`, opcja zasypania potoku z ustawianym czasem pracy konsumenta, większa kolejka potoku (limit 200 zamiast 20), wydanie 6.0.1 – 5 commitów.
+* **Łącznie w repozytorium:** Jan Olejnik 79 commitów, Mateusz Mazur 71 commitów.
