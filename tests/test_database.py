@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import pytest
+from benchmark import make_movies
 from database import DDL_INDEXES, explain_plan, migrate_json_watchlist
 from models import Movie, Series, Watchlist
 
@@ -151,3 +152,28 @@ def test_bez_indeksu_oceny_jest_pelny_skan(repo):
     for index_sql in DDL_INDEXES:
         repo._conn.execute(index_sql)
     assert "SEARCH" in explain_plan(repo._conn, sql, (9,))[0]
+
+#mm
+def test_filtr_oceny_korzysta_z_indeksu(repo):
+    sql, params = repo.search_query("a", min_rating=9.0, sort_by="rating")
+    assert explain_plan(repo._conn, sql, params) == ["SEARCH media_items USING INDEX idx_media_items_rating (rating>?)"]
+    sql, params = repo.search_query("a")
+    assert "SCAN" in explain_plan(repo._conn, sql, params)[0], "LIKE '%a%' bez oceny musi przejrzeć wszystko"
+
+#mm
+@pytest.mark.parametrize("phrase", ["", "film 1", "nie ma"], ids=["wszystko", "fragment", "brak"])
+@pytest.mark.parametrize("min_rating", [None, 1.0, 7.5])
+@pytest.mark.parametrize("is_watched", [None, True, False])
+def test_filtry_daja_to_samo_co_zwykla_petla(repo, phrase, min_rating, is_watched):
+    """Test równoważności: SQL z indeksem i zwykłe filtrowanie w Pythonie muszą zwrócić te same pozycje."""
+    movies = [Movie.from_dict(row) for row in make_movies(60)]
+    repo.save_watchlist(Watchlist("Test", movies))
+    expected = [
+        movie.title_id for movie in movies
+        if phrase in movie.title.lower()
+        and (min_rating is None or (movie.rating is not None and movie.rating >= min_rating))
+        and (is_watched is None or movie.is_watched == is_watched)
+    ]
+    found = repo.search_items(phrase, min_rating, is_watched)
+    assert sorted(movie.title_id for movie in found) == sorted(expected)
+    assert [movie.title for movie in found] == sorted(movie.title for movie in found)

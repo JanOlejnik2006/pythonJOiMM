@@ -156,7 +156,29 @@ class WatchlistRepository:
         ).fetchall()
         return Watchlist(row["name"], [row_to_media(item) for item in items])
 
-    #jo
+    #mm
+    def search_query(
+        self,
+        phrase: str = "",
+        min_rating: float | None = None,
+        is_watched: bool | None = None,
+        sort_by: str = "title",
+    ) -> tuple[str, dict]:
+        """Buduje zapytanie tylko z podanych filtrów – dzięki temu SQLite może użyć indeksu na rating.
+        Do tekstu SQL trafiają wyłącznie stałe fragmenty i kolumna z białej listy, wartości idą przez parametry."""
+        if sort_by not in ALLOWED_SORT_COLUMNS:
+            raise ValueError(f"Niedozwolona kolumna sortowania: {sort_by}")
+        conditions, params = ["title LIKE :pattern"], {"pattern": f"%{phrase}%"}
+        if min_rating is not None:
+            conditions.append("rating >= :min_rating")
+            params["min_rating"] = min_rating
+        if is_watched is not None:
+            conditions.append("is_watched = :is_watched")
+            params["is_watched"] = int(is_watched)
+        sql = f"SELECT * FROM media_items WHERE {' AND '.join(conditions)} ORDER BY {sort_by} ASC, item_id ASC;"
+        return sql, params
+
+    #jo (edit:mm)
     def search_items(
         self,
         phrase: str = "",
@@ -165,20 +187,7 @@ class WatchlistRepository:
         sort_by: str = "title",
     ) -> list[MediaTitle]:
         """Filtr: fragment tytułu (LIKE), minimalna ocena i status. Kolumna sortowania tylko z białej listy."""
-        if sort_by not in ALLOWED_SORT_COLUMNS:
-            raise ValueError(f"Niedozwolona kolumna sortowania: {sort_by}")
-        sql = (
-            "SELECT * FROM media_items "
-            "WHERE title LIKE :pattern "
-            "AND (:min_rating IS NULL OR rating >= :min_rating) "
-            "AND (:is_watched IS NULL OR is_watched = :is_watched) "
-            f"ORDER BY {sort_by} ASC;"
-        )
-        params = {
-            "pattern": f"%{phrase}%",
-            "min_rating": min_rating,
-            "is_watched": None if is_watched is None else int(is_watched),
-        }
+        sql, params = self.search_query(phrase, min_rating, is_watched, sort_by)
         rows = self._conn.execute(sql, params).fetchall()
         return [row_to_media(row) for row in rows]
 
