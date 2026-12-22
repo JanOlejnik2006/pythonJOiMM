@@ -46,6 +46,12 @@ CREATE TABLE IF NOT EXISTS media_items (
 );
 """
 
+#mm
+DDL_INDEXES = (
+    "CREATE INDEX IF NOT EXISTS idx_media_items_watchlist ON media_items(watchlist_id);",
+    "CREATE INDEX IF NOT EXISTS idx_media_items_rating ON media_items(rating);",
+)
+
 #jo
 ALLOWED_SORT_COLUMNS = {"title", "rating", "duration_min", "year"}
 
@@ -59,12 +65,19 @@ def get_connection(db_path: str | Path = DB_FILE) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     return conn
 
-#jo
+#jo (edit:mm)
 def init_db(conn: sqlite3.Connection) -> None:
-    """Zakłada tabele, jeśli jeszcze ich nie ma (bezpieczne przy każdym starcie)."""
+    """Zakłada tabele i indeksy, jeśli jeszcze ich nie ma (bezpieczne przy każdym starcie)."""
     with conn:
         conn.execute(DDL_WATCHLISTS)
         conn.execute(DDL_MEDIA_ITEMS)
+        for index_sql in DDL_INDEXES:
+            conn.execute(index_sql)
+
+#mm
+def explain_plan(conn: sqlite3.Connection, sql: str, params: tuple | dict = ()) -> list[str]:
+    """Plan zapytania: SCAN = czyta całą tabelę, SEARCH ... USING INDEX = korzysta z indeksu."""
+    return [row[-1] for row in conn.execute(f"EXPLAIN QUERY PLAN {sql}", params).fetchall()]
 
 #jo
 def media_to_row(media: MediaTitle, watchlist_id: int) -> dict:
